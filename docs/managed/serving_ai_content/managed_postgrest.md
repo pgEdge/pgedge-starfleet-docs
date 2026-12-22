@@ -33,9 +33,10 @@ reachable until you grant access. For more information, see
 !!! warning
 
     Anyone holding a publishable key can do whatever `anon` is granted.
-    Grant `anon` only what you would publish, and protect every table that
-    `anon` can read with row-level security policies. A table granted to
-    `anon` without a policy is open to anyone who loads your web page.
+    Grant `anon` only what you would publish. Turn on row-level security
+    for every table that `anon` can read, and add policies for the rows it
+    may see. A table granted to `anon` without row-level security is open
+    to anyone who loads your web page.
 
 ## Before You Start
 
@@ -291,9 +292,10 @@ in the Postgres documentation.
     `anon` should not reach.
 
 Never let `anon` run a function that switches roles (`SET ROLE`) to a name
-that the caller provides. Never let `anon` run a function that builds
-dynamic SQL from the caller's input. Either function lets a publishable
-key act as another key's role.
+that the caller provides, or that pastes the caller's input into SQL it
+runs without quoting it. Either function lets a publishable key act as
+another key's role. To build SQL from input, quote it with `format()`,
+using `%L` for values and `%I` for names.
 
 PostgREST detects new tables, views, and functions in a served schema
 automatically, so you do not need to restart PostgREST. A change outside

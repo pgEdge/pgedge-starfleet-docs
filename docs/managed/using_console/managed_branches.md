@@ -157,7 +157,8 @@ created:
 
 - `Allowed origins` lists the web origins that can call the branch's API from
   a browser. Select `Edit` to change them while the branch is `available`.
-  To turn off browser access, leave the list empty.
+  To turn off browser access, select `Edit` and turn off
+  `Allow browser requests from these origins`. The list stays saved.
 - `API keys` lists the branch's keys. Create and revoke them as you would on
   the source database. The branch's keys work only on the branch, and the
   source's keys do not work on it.
