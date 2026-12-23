@@ -58,40 +58,56 @@ reason, such as the missing schema, the membership, or the function.
 
 ## Enabling PostgREST
 
-Your database's management page shows a PostgREST card under `AI
-Services`, beside the `MCP Server` and `RAG Server`. The full PostgREST
-card is on the `Services` page. To start, select `Enable PostgREST` on
-either page. For a database in a status other than `Available` or
-`Degraded`, the button is inactive and its help icon displays `Database
-not available`.
+You turn on PostgREST with the `Turn on PostgREST` wizard, which has four
+wizard steps: `Keys`, `Network`, `Data`, and `Connect`. Select `Next` to
+move to the following wizard step, or select a completed wizard step to
+return to it. The wizard marks missing information in red.
+
+Use the following steps to open the wizard:
+
+1. Open your database's management page, or its `Services` page.
+
+    The management page shows a PostgREST card under `AI Services`,
+    beside the `MCP Server` and `RAG Server`.
+
+2. Select `Enable PostgREST` on the PostgREST card.
+
+    For a database in a status other than `Available` or `Degraded`, the
+    button is inactive and its help icon displays `Database not
+    available`.
 
 !!! note "Screenshot needed"
 
     `managed_postgrest_enable.png`: the PostgREST card with the Enable
     PostgREST button
 
-Selecting `Enable PostgREST` opens the `Turn on PostgREST` wizard, which
-has four wizard steps: `Keys`, `Network`, `Data`, and `Connect`. Select
-`Next` to move to the following wizard step, or select a completed wizard
-step to return to it. If a wizard step is missing information, the wizard
-marks the missing information in red.
-
 ### Choosing Your Keys
 
-The `Keys` wizard step asks where your code calls the API from. Select one
-or both of the following options:
+The `Keys` wizard step asks where your code calls the API from. You can
+create more keys after PostgREST is running, as described in
+[Managing API Keys](#managing-api-keys).
 
-- `Your users' browsers or mobile app` creates a publishable key named
-  `browser`. A website also needs its origin listed under `Allowed origins
-  (optional)`. A mobile app does not need an origin. For more information,
-  see [Allowing Browser Origins](#allowing-browser-origins).
-- `Your own server` creates a secret key named `server`. Enter the
-  `Database role` that the server's requests act as, such as `api_server`.
-  The role can be new, because the `Data` wizard step provides the SQL
-  that creates the role.
+Use the following steps to choose your keys:
 
-You can create more keys after PostgREST is running. For more
-information, see [Managing API Keys](#managing-api-keys).
+1. For code in a browser or a mobile app, select `Your users' browsers or
+   mobile app`.
+
+    The wizard creates a publishable key named `browser`. A website also
+    needs its origin listed under `Allowed origins (optional)`, as
+    described in [Allowing Browser Origins](#allowing-browser-origins). A
+    mobile app does not need an origin.
+
+2. For your own server, select `Your own server`.
+
+    The wizard creates a secret key named `server`.
+
+3. For a secret key, enter the `Database role` that the server's requests
+   act as, such as `api_server`.
+
+    The role can be new, because the `Data` wizard step provides the SQL
+    that creates the role.
+
+4. Select `Next`.
 
 !!! note "Screenshot needed"
 
@@ -101,20 +117,28 @@ information, see [Managing API Keys](#managing-api-keys).
 ### Choosing Who Can Reach the API
 
 The `Network` wizard step sets the PostgREST IP allowlist, which must hold
-at least one range during setup. Ranges are IPv4 only. If your computer
-connects over IPv6, add the IPv4 range that you connect from.
+at least one range during setup. Ranges are IPv4 only.
 
-To try the examples from your computer, select the `Add my current IP`
-button, which shows your address. To add another range, enter the range
-under `Add a range` and select `Add`.
+Use the following steps to fill in the IP allowlist:
 
-A browser app used by the public needs `Allow everyone`, because your
-users connect from their own addresses. A server without a fixed address,
-such as a Vercel or Netlify function, also needs `Allow everyone`.
-Selecting `Allow everyone · 0.0.0.0/0` fills in the `0.0.0.0/0` range.
-Select `I understand the risk`, then select `Add`. With an open range,
-your keys and the grants on their roles are the only protection for your
-data.
+1. To try the examples from your computer, select `Add my current IP`.
+
+    The button shows your address. If your computer connects over IPv6,
+    add the IPv4 range that you connect from instead.
+
+2. To add another range, enter the range under `Add a range`, then select
+   `Add`.
+
+3. For a public browser app or a server without a fixed address, select
+   `Allow everyone · 0.0.0.0/0`.
+
+    Your users connect from their own addresses, and so does a Vercel or
+    Netlify function. With an open range, your keys and the grants on
+    their roles are the only protection for your data.
+
+4. For an open range, select `I understand the risk`, then select `Add`.
+
+5. Select `Next`.
 
 !!! note "Screenshot needed"
 
@@ -123,35 +147,43 @@ data.
 
 ### Preparing Your Data
 
-The `Data` wizard step chooses the schema to serve and prepares your
-database before PostgREST starts. The wizard step offers the following
-settings:
+The `Data` wizard step chooses the schema to serve and gives you the SQL
+that prepares your database.
 
-- `Schema` names the schema whose tables and views become REST endpoints.
-  The default is `public`. To serve another schema, select `Change`. A
-  schema name must start with a lowercase letter or an underscore, use
-  only lowercase letters, digits, and underscores, and be at most 63
-  characters.
-- `No table yet? Use a sample table` adds a `todos` table with one row,
-  so that your first request returns data.
+Use the following steps to prepare your data:
 
-When the setup needs SQL, the wizard step displays the SQL under `Run this
-in psql as admin first`. Depending on your choices, the SQL creates the
-schema, the sample table, and the secret key's role. The SQL also grants
-the role access to the schema and the sample table.
+1. To serve a schema other than `public`, select `Change` beside `Schema`,
+   then enter the schema name.
 
-Run the SQL as `admin` before you continue. The SQL is safe to run twice.
-A schema that does not exist stops PostgREST from starting. A role that
-does not exist causes the secret key to be refused.
+    A schema name must start with a lowercase letter or an underscore,
+    use only lowercase letters, digits, and underscores, and be at most
+    63 characters.
 
-Without the sample table, the wizard step also displays a separate `GRANT`
-statement for the secret key's role. Replace `my_table` with each table
-that your server needs. Add `INSERT`, `UPDATE`, or `DELETE` only if your
-server writes. You can run this statement at any time.
+2. If you have no table yet, select `No table yet? Use a sample table`.
 
-Select `Turn on PostgREST` to turn on PostgREST with these settings. If
-pgEdge Starfleet refuses the settings, the wizard stays on the `Data`
-wizard step and displays the reason.
+    The wizard adds a `todos` table with one row, so that your first
+    request returns data.
+
+3. Run the SQL under `Run this in psql as admin first`, connected as
+   `admin`.
+
+    Depending on your choices, the SQL creates the schema, the sample
+    table, and the secret key's role, and grants the role access to them.
+    The SQL is safe to run twice. A schema that does not exist stops
+    PostgREST from starting, and a role that does not exist causes the
+    secret key to be refused.
+
+4. Without the sample table, edit and run the separate `GRANT` statement
+   for the secret key's role.
+
+    Replace `my_table` with each table that your server needs. Add
+    `INSERT`, `UPDATE`, or `DELETE` only if your server writes. You can
+    run this statement at any time.
+
+5. Select `Turn on PostgREST`.
+
+    If pgEdge Starfleet refuses the settings, the wizard stays on the
+    `Data` wizard step and displays the reason.
 
 !!! note "Screenshot needed"
 
@@ -161,43 +193,55 @@ wizard step and displays the reason.
 ### Connecting to the API
 
 The `Connect` wizard step shows the progress of each key, then of
-PostgREST itself. PostgREST moves from `Starting PostgREST` to `PostgREST
-running`. Each key moves from `Creating` to `Waits for PostgREST` or
-`Checking the role`, then to `Ready` or `Refused`. If a key cannot be
-created, the wizard step displays `Not created` with `Try again`. You can
-close the wizard while it shows progress, because the PostgREST card shows
-the same progress.
+PostgREST itself, and then gives you each key's token and a first
+request.
 
-If PostgREST does not start, the wizard step displays the reason, or
-`PostgREST did not start with these settings. The PostgREST card shows
-when it is running.`
+Use the following steps to connect to the API:
 
-The wizard step then displays each key's token:
+1. Wait for the wizard step to display `PostgREST running`.
 
-- The publishable key's token is safe to ship in your app. You can copy
-  the token again later under `API keys`.
-- The secret key's token is shown only once. Copy the token and store it
-  in your server's environment, then select `I've saved my key`. If you
-  close the wizard first, the wizard asks `You will not see this key
-  again. Close without saving it?`. Selecting `Close anyway` loses the
-  token for good, and you must revoke the key and create another key.
+    PostgREST moves from `Starting PostgREST` to `PostgREST running`. Each
+    key moves from `Creating` to `Waits for PostgREST` or `Checking the
+    role`, then to `Ready` or `Refused`. A key that cannot be created
+    displays `Not created` with `Try again`. You can close the wizard
+    while it shows progress, because the PostgREST card shows the same
+    progress. If PostgREST does not start, the wizard step displays the
+    reason, or `PostgREST did not start with these settings. The
+    PostgREST card shows when it is running.`
 
-For a publishable key, the wizard step also displays a `GRANT` statement
-for the `anon` role when PostgREST is running. Run the statement as
-`admin`. Without the sample table, replace `my_table` with each table that
-browsers may read. Until you run the statement, requests to those tables
-are refused with a permission error.
+2. For a secret key, copy its token and store it in your server's
+   environment.
 
-Finally, the wizard step displays a first request for each key. A
-publishable key gets `curl` and JavaScript examples, and a secret key gets
-`curl`, Node.js, and Python examples. Each request prints `Connected` when
-the API is reachable and the key works. With the sample table, the `curl`
-request reads the `todos` row instead.
+    The token is shown only once. If you close the wizard first, the
+    wizard asks `You will not see this key again. Close without saving
+    it?`. Selecting `Close anyway` loses the token for good, and you must
+    revoke the key and create another key.
 
-The Node.js and Python examples read the secret key from the
-`PGEDGE_API_KEY` environment variable. The JavaScript example works only
-from a page on one of your allowed origins. Select `Done` to close the
-wizard.
+3. For a secret key, select `I've saved my key`.
+
+4. For a publishable key, copy its token into your app.
+
+    The token is safe to ship in your app, and you can copy it again
+    later under `API keys`.
+
+5. For a publishable key, run the displayed `GRANT` statement for the
+   `anon` role as `admin`.
+
+    Without the sample table, replace `my_table` with each table that
+    browsers may read. Until you run the statement, requests to those
+    tables are refused with a permission error.
+
+6. Run the first request that the wizard step displays for each key.
+
+    A publishable key gets `curl` and JavaScript examples, and a secret
+    key gets `curl`, Node.js, and Python examples. Each request prints
+    `Connected` when the API is reachable and the key works. With the
+    sample table, the `curl` request reads the `todos` row instead. The
+    Node.js and Python examples read the secret key from the
+    `PGEDGE_API_KEY` environment variable. The JavaScript example works
+    only from a page on one of your allowed origins.
+
+7. Select `Done` to close the wizard.
 
 !!! note "Screenshot needed"
 
@@ -559,49 +603,87 @@ unchanged.
 The following sections describe common PostgREST errors and how to
 resolve them.
 
-### Resolving Authentication Errors
+### Getting `401` An API Key Is Required
 
-A `401` response means that PostgREST did not accept the request's key.
-The following table describes each `401` message and its resolution:
+The response says `An API key is required in the apikey or Authorization
+header`. The request carried no key. Send the key in the `apikey` or
+`Authorization` header.
 
-| Message | Cause and Resolution |
-|---------|----------------------|
-| `An API key is required in the apikey or Authorization header` | The request carried no key. Send the key in the `apikey` or `Authorization` header. |
-| `The API key is not a pgEdge key...` | pgEdge Starfleet did not issue the key, or the request sent more than one `apikey` or `Authorization` header. Send one header with a key from the `API keys` list. |
-| `Secret keys belong on servers. Use a publishable key in the browser.` | The request sent a secret key with an `Origin` header. Browsers and some server HTTP clients send that header. Use a publishable key in browser code, and configure a server client not to send `Origin`. |
-| `API keys are not accepted in the URL...` | The request carried the key in its URL. Move the key to the `apikey` or `Authorization` header. |
-| `The apikey and Authorization headers carry different keys` | The request sent a different key in each header. Send the same key in both headers, or use only one header. |
+### Getting `401` The API Key Is Not a pgEdge Key
 
-A `401` response for a key that worked before means that the key was
-revoked, or that the key belongs to another database or branch. A `401`
-response for a secret key can also mean that its role was dropped or
-never created. Create the role, then create a new key for the role.
+The response says `The API key is not a pgEdge key...`. pgEdge Starfleet
+did not issue the key, or the request sent more than one `apikey` or
+`Authorization` header. Send one header with a key from the `API keys`
+list.
 
-### Resolving Permission Errors
+### Getting `401` Secret Keys Belong on Servers
 
-A `403` response means that the request reached the API and was refused.
-The following table describes each `403` response and its resolution:
+The response says `Secret keys belong on servers. Use a publishable key in
+the browser.` The request sent a secret key with an `Origin` header.
+Browsers send that header, and so do some server HTTP clients. Use a
+publishable key in browser code, and configure a server client not to send
+`Origin`.
 
-| Response | Cause and Resolution |
-|----------|----------------------|
-| `permission denied for table ...` | The key's role has no grant on the table. Grant access to the role, or use a key whose role has the grant. |
-| `permission denied to set role` | The database refused the secret key's role, or has not checked the role yet. Check the key's status in the `API keys` list. |
-| No PostgREST error body | Your address is not in the PostgREST IP allowlist. Add your address to the IP allowlist. |
+### Getting `401` API Keys Are Not Accepted in the URL
 
-### Resolving Browser and Availability Errors
+The response says `API keys are not accepted in the URL...`. The request
+carried the key in its path or query string. Move the key to the `apikey`
+or `Authorization` header.
 
-A CORS error in the browser means that the page's origin is not listed
-under `Allowed origins`, or that browser access is off.
+### Getting `401` The Headers Carry Different Keys
 
-A `503` response with the message `The database is not accepting
-connections right now` or `The connection to the database failed` means
-that the database is restarting or unavailable. Retry the request after a
-short wait.
+The response says `The apikey and Authorization headers carry different
+keys`. The request sent a different key in each header. Send the same key
+in both headers, or use only one header.
 
-A `504` response means that the request took too long. Either every
-PostgREST connection to the database was busy for 2 seconds, or the
-request got no answer within 12 seconds. PostgREST's connection pool grows
-with the database size. Speed up slow queries, or resize the database.
+### Getting `401` for a Key That Worked Before
+
+A key that used to work now returns `401`. The key was revoked, or it
+belongs to another database or branch. For a secret key, its role may also
+have been dropped. Use a key from this database's `API keys` list. If the
+role is gone, create the role, then create a new key for the role.
+
+### Getting `403` Permission Denied for Table
+
+The response says `permission denied for table ...`. The key's role has no
+grant on the table. Grant access to the role, as described in
+[Granting Access to the API](#granting-access-to-the-api), or use a key
+whose role has the grant.
+
+### Getting `403` Permission Denied to Set Role
+
+The response says `permission denied to set role`. The database refused
+the secret key's role, or has not checked the role yet. Check the key's
+status in the `API keys` list, as described in
+[Understanding a Key's Status](#understanding-a-keys-status).
+
+### Getting `403` With No PostgREST Error Body
+
+The response is `403` without a PostgREST error body. Your address is not
+in the PostgREST IP allowlist. Add your address to the IP allowlist, as
+described in
+[Allowing Addresses to Reach the API](#allowing-addresses-to-reach-the-api).
+
+### Getting a CORS Error in the Browser
+
+The browser console reports a CORS error for a request to the API. The
+page's origin is not listed under `Allowed origins`, or browser access is
+off. Add the origin, as described in
+[Allowing Browser Origins](#allowing-browser-origins).
+
+### Getting `503` From the Database
+
+The response is `503` with the message `The database is not accepting
+connections right now` or `The connection to the database failed`. The
+database is restarting or unavailable. Retry the request after a short
+wait.
+
+### Getting `504` Timeouts
+
+The response is `504`. Every PostgREST connection to the database was busy
+for 2 seconds, or the request got no answer within 12 seconds. PostgREST's
+connection pool grows with the database size. Speed up slow queries, or
+resize the database.
 
 ## Next Steps
 
