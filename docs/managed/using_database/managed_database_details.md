@@ -5,7 +5,7 @@ over its lifetime: its size and its status.
 
 ## Database Sizes
 
-A Managed database runs at one of three sizes. You select the size
+A Managed database runs at one of four sizes. You select the size
 when creating the database and can move to a larger size as your
 needs change. The size sets the compute, memory, storage, and
 connection limits the database adheres to.
@@ -15,6 +15,7 @@ The following table shows what each size provides:
 | Size | vCPU | Memory | Storage | Connections |
 |-------|------|--------|---------|-------------|
 | Small | 1 | 2 GB | 25 GB | 20 |
+| Medium | 2 | 4 GB | 50 GB | 35 |
 | Large | 2 | 8 GB | 50 GB | 50 |
 | XL | 4 | 16 GB | 150 GB | 100 |
 
