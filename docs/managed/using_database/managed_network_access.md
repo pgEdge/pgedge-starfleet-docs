@@ -175,11 +175,17 @@ allowlist is closed and nothing can connect to that endpoint.
 The platform refuses a connection from an address outside every
 range, before it reaches Postgres or the service.
 
-- **`SSL error: unexpected eof while reading`** from psql means the
-  database allowlist has no range for the address you connect from.
-  Postgres never receives the connection, so it never checks a
+- **`SSL error: unexpected eof while reading`** from psql usually means
+  the allowlist for the hostname has no range for the address you
+  connect from. Postgres never receives the connection, so it never checks a
   password. Add a range for the address, and connect again after the
   banner reads `Network access update finished`.
+
+    The same error can appear when the allowlist includes your address.
+    New connections can fail during a failover or a switchover, and the
+    replicas-only hostname refuses connections when no replica is
+    ready. Wait a few minutes, and connect again; see
+    [Understanding Replicas](managed_replicas.md).
 
     A message such as `password authentication failed` means the
     connection reached Postgres. The allowlist is not the cause.

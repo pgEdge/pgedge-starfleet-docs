@@ -21,9 +21,10 @@ the database is unavailable until the zone recovers.
 ## Understanding Replication
 
 Replicas use Postgres physical streaming replication. The primary records every
-change in the write-ahead log (WAL) before the change takes effect. The primary
-streams the WAL to each replica continuously, and each replica applies the same
-changes in the same order.
+change in the
+[write-ahead log (WAL)](https://www.postgresql.org/docs/current/wal-intro.html)
+before the change takes effect. The primary streams the WAL to each replica
+continuously, and each replica applies the same changes in the same order.
 
 Streaming replication has the following consequences:
 
@@ -31,8 +32,6 @@ Streaming replication has the following consequences:
   database. The primary and the replicas do not share storage.
 - A replica copies everything in the database, including roles, extensions, and
   every schema. You cannot replicate a subset of the tables.
-- A replica refuses every write, because a replica accepts changes only from
-  the primary.
 - A replica can be slightly behind the primary; the delay between the two is
   called replica lag.
 
@@ -47,18 +46,24 @@ configurations:
 | Configuration | If the primary fails | During planned maintenance | Write speed | Read capacity |
 |---------------|----------------------|----------------------------|-------------|---------------|
 | No replicas | The database restarts on another server. A zone failure makes the database unavailable until the zone recovers. | The database is briefly unavailable while it restarts. | Normal | Primary only |
-| One replica | The replica becomes the primary. The database can lose the last few seconds of writes. | The replica becomes the primary, and the database does not lose writes. | Normal | One replica |
+| One replica | The replica becomes the primary. The database can lose writes that the replica had not received. | The replica becomes the primary, and the database does not lose writes. | Normal | One replica |
 | Two replicas, `No data loss on failover` on (default) | A replica becomes the primary, and the database does not lose committed writes. | A replica becomes the primary, and the database does not lose writes. | Slower, because each commit waits for a replica | Two replicas |
-| Two replicas, `No data loss on failover` off | A replica becomes the primary. The database can lose the last few seconds of writes. | A replica becomes the primary, and the database does not lose writes. | Normal | Two replicas |
+| Two replicas, `No data loss on failover` off | A replica becomes the primary. The database can lose writes that the replica had not received. | A replica becomes the primary, and the database does not lose writes. | Normal | Two replicas |
+
+If a failover can lose writes, the amount depends on how far the replica was
+behind when the primary failed. The loss has no fixed limit, and increases with
+the delay.
 
 Use the following guidelines to choose a configuration:
 
 - Choose no replicas for development, testing, and workloads that can tolerate
   an outage.
 - Choose one replica when the application must survive a zone failure, but can
-  tolerate the loss of a few seconds of writes.
+  tolerate the loss of recent writes.
 - Choose two replicas with `No data loss on failover` on when the application
-  cannot lose a committed write, such as an order or a payment.
+  cannot lose a confirmed commit, such as an order or a payment. For the limits
+  of the guarantee, see
+  [Understanding the Limits of the Guarantee](#understanding-the-limits-of-the-guarantee).
 - Choose two replicas with `No data loss on failover` off when read capacity
   and write speed matter more than the guarantee.
 
@@ -69,13 +74,12 @@ not protect a database from the following events:
 
 - An accidental `DELETE`, `DROP TABLE`, or faulty migration reaches every
   replica almost immediately. Restore a backup to recover from a mistake; see
-  [Managing Backups](../using_console/managed_backups.md).
+  [Restoring from Backup](../using_console/managed_backups.md).
 - An outage of the whole region affects every instance, because the primary and
   the replicas run in the same region.
 
 The following limits also apply to replicas:
 
-- A database can have at most two replicas.
 - Each replica has the same size and storage capacity as the primary.
 - A branch cannot have replicas.
 - You cannot detach a replica to create a separate database.
@@ -96,14 +100,16 @@ replica.
 Before you add replicas, confirm that:
 
 - your account has a payment method, because pgEdge bills each replica.
-- your plan allows the number of replicas you want; the default limit is two
-  replicas per database.
+- your plan allows the number of replicas you want, up to the maximum of two.
 - the database status is `available` or `degraded`.
 
 Adding replicas to a database on a free trial ends the trial. For details, see
 [Adding Replicas to a Trial Database](#adding-replicas-to-a-trial-database).
 
 ### Using the Console
+
+To create a database with replicas, select the number of replicas in the create
+wizard when you select the size.
 
 To add or remove replicas on an existing database:
 
@@ -113,9 +119,9 @@ To add or remove replicas on an existing database:
 4. If you selected `2`, choose whether `No data loss on failover` is on.
 5. Review the change in cost, and confirm the change.
 
-The database status displays `modifying` until the change completes. To create
-a database with replicas, select the number of replicas in the create wizard
-when you select the size.
+<!-- TODO(screenshot): the Change replicas popup with 2 selected -->
+
+The database status displays `modifying` until the change completes.
 
 ### Using the API
 
@@ -136,6 +142,10 @@ curl -X POST https://api.pgedge.com/managed/v1/databases \
   }'
 ```
 
+A request that sets `replicas` to `2` also turns on `No data loss on failover`,
+which makes each commit slower. To keep the setting off, include
+`"synchronous_replication": false` in the same request.
+
 The following command changes an existing database to one replica:
 
 ```bash
@@ -145,27 +155,28 @@ curl -X PATCH https://api.pgedge.com/managed/v1/databases/<database-id> \
   -d '{"replicas": 1}'
 ```
 
-Send a replica change in a separate request from any change to the database's
-services or network access. The API refuses a request that combines a replica
-change with either of the other changes.
+Send each replica change in a separate request. The API refuses a request that
+also changes the database's services or network access.
 
 ### Monitoring a Change
 
-A new replica copies the full database before serving reads, so a replica of a
-large database takes longer to build. The following table describes the
-database status during a change:
+Building a replica can take several minutes, even for a small database. A new
+replica copies the full database before serving reads, so a replica of a large
+database takes longer to build. The following table describes the database
+status during a change:
 
 | Status | Meaning |
 |--------|---------|
 | `modifying` | pgEdge Starfleet is adding or removing replicas. The primary continues to serve connections. |
-| `available` | The change is complete, or the change failed and the previous replicas are still running. |
+| `available` | The change ended. The change either succeeded, or failed and left the previous replicas running. |
 | `degraded` | The change failed, and pgEdge Starfleet could not confirm that every replica is running. |
 
-A change fails if no zone has capacity for a replica, or if a replica does not
-finish building in time. The status `available` can follow a failed change. To
-confirm the result, check the Activity Log, or the `replicas` and
-`synchronous_replication` fields. To retry a failed change, send the same
-request again.
+A change fails if no zone has capacity for a replica, if a replica does not
+finish building in time, or if `No data loss on failover` cannot be turned on.
+To find out whether a change succeeded, compare the `replicas` and
+`synchronous_replication` fields with your request, or check the
+[Activity Log](../using_console/managed_activity_log.md). To retry a failed
+change, send the same request again.
 
 The `instances` field in the API response lists the primary and each replica.
 Each entry has a role, `primary` or `replica`, and one of the following
@@ -178,41 +189,47 @@ statuses:
 | `rebuilding` | pgEdge Starfleet is replacing a replica that failed. |
 | `unhealthy` | The instance is not working, or no zone has capacity for the replica. |
 
+<!-- TODO(screenshot): the database page with a primary and two replicas -->
+
 ### Understanding the Effect of Other Operations
 
-Replicas follow the database through each operation. The following table
-describes how each operation affects the replicas:
+The following table describes how each operation affects the replicas:
 
 | Operation | Effect on replicas |
 |-----------|--------------------|
 | Upgrade the size | pgEdge Starfleet resizes the replicas first, and then switches the primary role to a resized replica. Open connections close once. |
-| Suspend and reactivate | The replicas stop with the primary, and restart when you reactivate the database. |
-| Restore from a backup | pgEdge Starfleet restores the primary first, and then rebuilds the replicas. The database cannot fail over until a replica is ready. |
+| Suspend and resume | The replicas stop with the primary, and restart when the database resumes. |
+| Restore from a backup | pgEdge Starfleet restores the primary first, and then rebuilds the replicas. The database cannot fail over, and the read hostnames do not accept connections, until a replica is ready. |
 | Create a branch | The branch has no replicas, even when the source database has replicas. |
 | Delete the database | pgEdge Starfleet deletes the replicas with the database. |
 
 If pgEdge Starfleet cannot build every replica after a restore, or after you
 create a database, the database is `degraded`. The primary continues to serve
 connections, and pgEdge Starfleet builds the missing replicas when a zone has
-capacity. After pgEdge Starfleet builds the replicas, send the same `replicas`
-value again to return the status to `available`.
+capacity. The status remains `degraded` after the replicas are built. To return
+the status to `available`, send a request that sets `replicas` to the current
+value.
 
 ## Reading from Replicas
 
 A database with replicas has three hostnames. The main hostname always reaches
-the primary; the two read hostnames spread queries across replicas. pgEdge
-Starfleet does not redirect queries automatically, so your application must
-connect to a read hostname to use the replicas.
+the primary. The two read hostnames spread connections across the replicas, and
+one of the two can also reach the primary. pgEdge Starfleet does not redirect
+queries automatically, so your application must connect to a read hostname to
+use the replicas.
 
 ### Choosing a Hostname
 
-The following table compares the three hostnames:
+pgEdge Starfleet generates the first part of the main hostname when you create
+the database; the generated name is not the database name. Each read hostname
+adds `-ro` or `-r` to the generated name. The following table compares the
+three hostnames:
 
-| Hostname | API field | Reaches | When no replica is ready |
-|----------|-----------|---------|--------------------------|
-| `<name>.<domain>` | `host` | The primary | Continues to work |
-| `<name>-ro.<domain>` | `read_only_host` | The replicas only | Refuses connections |
-| `<name>-r.<domain>` | `read_any_host` | The primary and the replicas | Continues to work, using the primary |
+| Name | Hostname | API field | Reaches | When no replica is ready |
+|------|----------|-----------|---------|--------------------------|
+| Main | `<generated-name>.<domain>` | `host` | The primary | Continues to work |
+| Replicas-only | `<generated-name>-ro.<domain>` | `read_only_host` | The replicas only | Refuses connections |
+| Any-instance | `<generated-name>-r.<domain>` | `read_any_host` | The primary and the replicas | Continues to work, using the primary, except during a restore |
 
 Use the following guidelines to choose a hostname:
 
@@ -226,6 +243,10 @@ Use the following guidelines to choose a hostname:
 Each connection reaches one instance, and stays on that instance until the
 connection closes. A connection pool therefore spreads queries across instances
 by opening several connections.
+
+Set a maximum connection lifetime in the pool, such as 30 minutes. An older
+connection can remain on a replica that has become the primary, and a pool that
+never reconnects does not use a new replica.
 
 ### Connecting to a Replica
 
@@ -244,21 +265,27 @@ database with replicas:
 }
 ```
 
+<!-- TODO(screenshot): the Connect pane with read hostnames, Read-only tab -->
+
 To connect to a replica:
 
 1. Confirm that the allowlist for the read hostname includes your IP address.
    Each read hostname has a separate allowlist, which starts as a copy of the
    database allowlist; see
-   [Controlling Network Access](managed_network_access.md).
+   [Controlling Network Access](managed_network_access.md). Later changes to
+   the database allowlist do not affect the read hostnames. If you remove an
+   address from the database allowlist, remove the address from each read
+   allowlist too.
 
 2. Copy the password for `app_read_only` from the `Read-only` tab of the
    `Connect` pane.
 
-3. Connect to the replicas-only hostname as `app_read_only`:
+3. Connect as `app_read_only`, replacing `<read-only-host>` with the
+   replicas-only hostname:
 
     ```bash
     PGSSLMODE=require PGPASSWORD=<password> psql -U app_read_only \
-      -h <name>-ro.<domain> -p 5432 -d <database>
+      -h <read-only-host> -p 5432 -d <database>
     ```
 
 4. Run the following query to confirm that you reached a replica:
@@ -286,7 +313,7 @@ commit yet.
 
 Lag increases during periods of heavy writes, or when a long query on a replica
 prevents the replica from applying changes. The following query, run on a
-replica, shows the time since the replica last applied a transaction:
+replica, shows the age of the newest transaction that the replica has applied:
 
 ```sql
 SELECT now() - pg_last_xact_replay_timestamp() AS replica_delay;
@@ -308,14 +335,13 @@ Use the following practices to account for lag:
 ### Using Replicas with the MCP and RAG Servers
 
 The MCP Server and the RAG Server read from the primary by default. You can
-turn on replica reads for each server to prevent queries from AI applications
-from slowing writes on the primary. Replica reads affect each server as
-follows:
+turn on replica reads for each server, so that queries from AI applications do
+not slow writes on the primary. Replica reads affect each server as follows:
 
 - The MCP Server sends queries to a replica. Replica reads are not available
   when `Allow writes` is on.
-- The RAG Server sends retrieval queries to a replica. Loading documents
-  continues to use the primary.
+- The RAG Server sends retrieval queries to a replica. The RAG Server does not
+  write to the database; continue to load documents through the main hostname.
 
 If no replica is ready, both servers read from the primary.
 
@@ -323,10 +349,11 @@ To turn on replica reads in the console, use the replica reads switch on the
 server's card in the `AI Services` pane. To turn on replica reads through the
 API, set `replica_reads` to `true` in the server's configuration.
 
+<!-- TODO(screenshot): the replica reads switch on an AI Services card -->
+
 Leave replica reads off when:
 
-- an agent must see data that the agent or your application wrote moments
-  earlier.
+- an agent must see data that your application wrote moments earlier.
 - your application must retrieve documents immediately after loading the
   documents.
 
@@ -345,11 +372,12 @@ you. A failover proceeds in the following order:
 1. pgEdge Starfleet detects that the primary is not responding.
 2. pgEdge Starfleet promotes a healthy replica to be the new primary.
 3. The main hostname routes new connections to the new primary.
-4. pgEdge Starfleet builds a replacement replica, which returns the database to
-   the configured number of replicas.
+4. pgEdge Starfleet restores the configured number of replicas. After a zone
+   failure, this step can wait until the zone recovers.
 
 The hostnames, credentials, and allowlists do not change. With one replica, the
-database has no replica to fail over to until the replacement is ready.
+database cannot fail over again, and the replicas-only hostname refuses
+connections, until a new replica is ready.
 
 ### Understanding the Steps of a Switchover
 
@@ -361,9 +389,13 @@ start a switchover yourself.
 
 ### Preparing Your Application
 
-A failover or a switchover closes every open connection to the previous
-primary, and rolls back any transaction in progress. An application must
-reconnect and retry to continue working.
+A switchover closes every open connection to the previous primary with an
+error. A failover can instead leave connections open but unresponsive, because
+a failed server or zone cannot close its connections. In both cases, Postgres
+rolls back any transaction that was not committed.
+
+Until a replica becomes the primary, new connections can fail, often with an
+SSL error. An application must reconnect and retry to continue working.
 
 Prepare your application as follows:
 
@@ -371,7 +403,8 @@ Prepare your application as follows:
   automatically; confirm that the pool tests a connection before using the
   connection.
 - Retry with a short delay that increases after each attempt; the first
-  attempts can fail while a replica becomes the primary.
+  attempts can fail while a replica becomes the primary. Continue to retry for
+  several minutes, because a failover can take longer than a switchover.
 - Retry the whole transaction, not only the statement that failed.
 - Make writes safe to repeat. If a connection closes during `COMMIT`, the
   application cannot tell whether the commit succeeded. A unique key, such as
@@ -379,15 +412,22 @@ Prepare your application as follows:
   duplicate row.
 - Set a connection timeout of a few seconds to prevent an attempt to reach a
   failed instance from blocking the application.
+- Set a query timeout in your application or driver, so that a query on an
+  unresponsive connection fails. The Postgres parameter `statement_timeout` is
+  not enough, because the failed server enforces the parameter.
 
-The following Python example retries a transaction with an increasing delay:
+The following Python example retries a transaction for up to five minutes, with
+an increasing delay:
 
 ```python
+import logging
 import time
 import psycopg
 
-def save_order(dsn, order_id, total, attempts=8):
-    for attempt in range(attempts):
+def save_order(dsn, order_id, total, max_wait=300):
+    deadline = time.monotonic() + max_wait
+    delay = 1
+    while True:
         try:
             with psycopg.connect(dsn, connect_timeout=5) as conn:
                 conn.execute(
@@ -396,16 +436,23 @@ def save_order(dsn, order_id, total, attempts=8):
                     (order_id, total),
                 )
             return
-        except psycopg.OperationalError:
-            if attempt == attempts - 1:
+        except psycopg.OperationalError as error:
+            logging.warning("Could not save order %s: %s", order_id, error)
+            if time.monotonic() + delay > deadline:
                 raise
-            time.sleep(min(2 ** attempt, 15))
+            time.sleep(delay)
+            delay = min(delay * 2, 15)
 ```
+
+The example also retries errors that a retry cannot fix, such as a wrong
+password. The example logs each error so that you can identify the cause before
+the five minutes end. The example does not set a query timeout; add a timeout
+for production use.
 
 ### Reviewing Failover and Switchover Times
 
 pgEdge publishes measured times in place of an uptime SLA. The following table
-shows how long a database could not accept writes in our tests:
+shows how long a database could not accept writes in pgEdge tests:
 
 | Configuration | Failover | Switchover |
 |---------------|----------|------------|
@@ -426,7 +473,10 @@ curl https://api.pgedge.com/managed/v1/databases/<database-id>/events \
 ```
 
 Each entry includes the time, the kind of event, and the instance that became
-the primary. A new event can take several minutes to appear.
+the primary. A new event can take several minutes to appear, and two events
+that occur close together can appear as one entry.
+
+<!-- TODO(screenshot): the failover history on the database page -->
 
 ## Using No Data Loss on Failover
 
@@ -437,7 +487,24 @@ the database loses a commit that the application considers complete.
 `No data loss on failover` prevents that loss. The primary confirms a commit
 only after at least one replica has also stored the commit. pgEdge Starfleet
 then promotes only a replica that has every confirmed commit. Postgres calls
-this behavior synchronous replication.
+this behavior
+[synchronous replication](https://www.postgresql.org/docs/current/warm-standby.html#SYNCHRONOUS-REPLICATION).
+
+### Understanding the Limits of the Guarantee
+
+The guarantee covers only a commit that Postgres confirms to your application.
+A failover can lose a commit in the following cases:
+
+- The connection closes, or your application stops waiting, before the
+  confirmation arrives. The application cannot tell whether the commit
+  succeeded.
+- Your application cancels a commit that is waiting for a replica. Postgres
+  keeps the commit on the primary and returns a warning, but a replica might
+  not have the commit.
+- Your application sets the Postgres parameter
+  [`synchronous_commit`](https://www.postgresql.org/docs/current/runtime-config-wal.html#GUC-SYNCHRONOUS-COMMIT)
+  to `local` or `off`. The primary then does not wait for a replica. The
+  default value is `on`.
 
 ### Understanding the Two-Replica Requirement
 
@@ -456,17 +523,18 @@ The guarantee has two costs:
   replica in another zone. The delay has the greatest effect on an application
   that commits many small transactions; combining several writes into one
   transaction reduces the effect.
-- The database can stop accepting writes to protect data. Commits wait if both
-  replicas are unavailable. Some network failures between zones also stop
-  writes, or delay a failover, until the network recovers.
+- The database can stop accepting writes to protect data. If both replicas are
+  unavailable, commits wait with no time limit until a replica recovers. A
+  network failure between zones can also stop writes, or delay a failover,
+  until the network recovers.
 
 ### Changing the Setting
 
-The setting turns on automatically when a database changes to two replicas. The
-setting turns off when a database changes to fewer than two replicas. In the
-console, select `Change replicas` from the `Actions` menu to change the
-setting. The following command turns off the setting on a database with two
-replicas:
+The setting turns on automatically each time a database changes to two
+replicas, unless the request turns off the setting. The setting turns off when
+a database changes to fewer than two replicas. In the console, select
+`Change replicas` from the `Actions` menu to change the setting. The following
+command turns off the setting on a database with two replicas:
 
 ```bash
 curl -X PATCH https://api.pgedge.com/managed/v1/databases/<database-id> \
@@ -475,20 +543,22 @@ curl -X PATCH https://api.pgedge.com/managed/v1/databases/<database-id> \
   -d '{"synchronous_replication": false}'
 ```
 
-To create a database with two replicas and the setting off, include
-`"synchronous_replication": false` in the create request. The API refuses a
-request that turns on the setting for a database with fewer than two replicas.
+The API refuses a request that turns on the setting for a database with fewer
+than two replicas.
 
 ## Billing for Replicas
 
-Each replica costs the same as the database itself. A database with one replica
-therefore costs about twice as much as a database without replicas. A database
-with two replicas costs about three times as much.
+Each replica costs about the same as the database itself. A database with one
+replica therefore costs about twice as much as a database without replicas. A
+database with two replicas costs about three times as much.
 
 pgEdge bills replicas by the hour, at the monthly price of the database size
-divided by 720. When billing for a replica stops, a partial final hour counts
-as a full hour. Your invoice displays the replica charges for each database on
-a separate line, such as `Replicas for orders (Medium)`.
+divided by 720. A replica that runs for an entire 31-day month therefore costs
+about 3% more than the monthly price of the database. When billing for a
+replica stops, a partial final hour counts as a full hour. Your invoice
+displays the replica charges for each database on a separate line, such as
+`Replicas for orders (Medium)`. If you upgrade the size during a billing
+period, the invoice displays one line for each size.
 
 The following table describes how each event affects replica billing:
 
@@ -496,8 +566,9 @@ The following table describes how each event affects replica billing:
 |-------|-------------------|
 | Add a replica | Billing starts when pgEdge Starfleet finishes building the replica. |
 | Remove a replica | Billing for the replica stops. |
+| Replace a failed replica | Billing continues while pgEdge Starfleet builds the replacement. |
 | Upgrade the size | The hourly rate changes to the rate for the new size. |
-| Suspend the database | Billing for replicas pauses until you reactivate the database. |
+| Suspend the database | Billing for replicas pauses until the database resumes. |
 | Restore from a backup | Billing for replicas stops during the restore, and starts again when the replicas are rebuilt. |
 | Delete the database | Billing for replicas stops. |
 
@@ -507,6 +578,7 @@ payment method.
 ### Adding Replicas to a Trial Database
 
 Replicas are not part of the free trial. Adding replicas to a database on a
-trial ends the trial. pgEdge charges the monthly price of the database before
-building the replicas. If the charge fails, the database does not change and
-the trial continues. A database created with replicas starts without a trial.
+trial ends the trial. pgEdge first charges your payment method the monthly
+price of the database, and then builds the replicas. If the charge fails, the
+database does not change and the trial continues. A database created with
+replicas starts without a trial.
