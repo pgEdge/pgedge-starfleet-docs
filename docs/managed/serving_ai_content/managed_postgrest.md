@@ -72,9 +72,9 @@ Use the following steps to open the wizard:
 
 2. Select `Enable PostgREST` on the PostgREST card.
 
-    For a database in a status other than `Available` or `Degraded`, the
-    button is inactive and its help icon displays `Database not
-    available`.
+    If the button is inactive, its help icon displays `Database not
+    available`. The database must be in one of the statuses listed in
+    [Before You Start](#before-you-start).
 
 !!! note "Screenshot needed"
 
