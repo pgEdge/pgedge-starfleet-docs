@@ -76,8 +76,8 @@ select `Create branch`. To create a branch:
       address, or enter another range. After the first range, `Add
       range` adds another.
 
-    The MCP server and RAG server on the branch keep the allowlists they
-    had on the source, whichever option you choose.
+    The MCP server, RAG server, and PostgREST on the branch keep the
+    allowlists they had on the source, whichever option you choose.
 
     To modify network access afterward, create a new branch and delete
     this branch.
@@ -92,6 +92,15 @@ select `Create branch`. To create a branch:
 
     The branch's row displays `Creating` until the branch is ready, then the
     branch's status becomes `available`.
+
+    If the source database has PostgREST API keys, the dialog displays
+    the branch's own API keys as soon as you select `Create branch`, one
+    for each key on the source. Copy each secret token with `Copy token`
+    before you select `I've stored them`, because a secret token is shown
+    only once. Selecting `Close anyway` before you store the tokens loses
+    them. When the source has only publishable keys, the button is
+    `Done`, and the tokens can be seen again under the branch's `API
+    keys`.
 
 ![The Create branch dialog](../images/managed_branch_create.png)
 
@@ -117,11 +126,12 @@ The branch's `Connect` pane has no `Rotate credentials` button.
 The `ALLOWED IP RANGES` list displays the branch's network access, marked
 `FIXED AT CREATION`. The list is read-only.
 
-The `Services` pane displays the MCP server and RAG server the branch copied
-from the source database. Each server's card lists the ranges that can reach
-it, after `Allowed:`, or warns that no range can reach it. A card displays its
-server's address, and the controls that use the address, only while the
-server's status is `Running`.
+The `Services` pane displays the MCP server, RAG server, and PostgREST the
+branch copied from the source database. Each server's card lists the ranges
+that can reach it, after `Allowed:`, or warns that no range can reach it. A
+card displays its server's address, and the controls that use the address,
+only while the server's status is `Running`. The PostgREST card also
+displays its endpoint while its status is `Refused`.
 
 If the branch has an MCP server, that server has its own address and a
 separate MCP token. The source's address and token do not work against the
@@ -139,6 +149,22 @@ For the configuration each client needs, see
 The RAG server's card displays `API base URL`, the address of the branch's RAG
 server. Select `View pipelines` to display a `curl` command for each pipeline,
 which queries that pipeline on the branch.
+
+The PostgREST card displays the branch's own `Endpoint`, and the `Schemas`
+it serves, which are copied from the source and cannot be changed. Unlike the
+branch's other settings, two parts of PostgREST can change after the branch is
+created:
+
+- `Allowed origins` lists the web origins that can call the branch's API from
+  a browser. Select `Edit` to change them while the branch is `available`.
+  To turn off browser access, select `Edit`, remove every origin, and
+  save.
+- `API keys` lists the branch's keys. Create and revoke them as you would on
+  the source database. The branch's keys work only on the branch, and the
+  source's keys do not work on it.
+
+For more information, see
+[Using PostgREST on a Branch](../serving_ai_content/managed_postgrest.md#using-postgrest-on-a-branch).
 
 The `Metrics` and `Logs` panes display the branch's own metrics and
 Postgres log, never the source database's. Select `Open metrics` or
@@ -245,6 +271,10 @@ the branch is removed.
     created, and that copy cannot be changed. Add the client's address
     to the source database's MCP server allowlist, then create a new
     branch and delete this one.
+
+- **The branch's PostgREST API returns `401`** for a key that works against
+  the source database, because the source's keys do not work on the branch.
+  Use a key from the branch's `API keys`, or create one there.
 
 - **`Upgrade size` is disabled** on the source database's `Actions` menu and
   in its `Plan & billing` pane, because a database cannot be resized
