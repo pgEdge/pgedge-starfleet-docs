@@ -3,8 +3,8 @@
 You can serve a REST API over your database with PostgREST. The tables,
 views, and functions in the schemas you choose become HTTP endpoints on
 your database's own domain. This page describes how pgEdge Starfleet runs
-PostgREST, and how you turn it on, secure it, and call it. For PostgREST's
-own features, such as its URL syntax, see the
+PostgREST, and how you turn it on, secure it, and call it. For information
+about PostgREST's own features, such as its URL syntax, see the
 [PostgREST documentation](https://docs.pgedge.com/postgrest/).
 
 The page uses the following terms:
@@ -42,9 +42,11 @@ You need the following before you turn on PostgREST:
 - Each schema you serve must exist, and must not be a system or platform
   schema.
 - If your database already has an `anon` role, that role must not reach
-  `admin`, `app`, `app_read_only`, or a reserved role. This applies
-  directly or through a role that `anon` is a member of. The roles it
-  reaches must not have the `SUPERUSER`, `CREATEROLE`, `REPLICATION`, or
+  `admin`, `app`, `app_read_only`, or a reserved role. A reserved role is
+  `postgres`, `streaming_replica`, or any role whose name starts with `pg_`,
+  `pgedge_`, or `cnpg_`; Postgres or pgEdge Starfleet reserves these names.
+  This applies directly or through a role that `anon` is a member of. The roles
+  it reaches must not have the `SUPERUSER`, `CREATEROLE`, `REPLICATION`, or
   `BYPASSRLS` attribute.
 - A `pgedge_postgrest` role, if one exists, must not own objects or hold
   privileges.
@@ -54,32 +56,40 @@ You need the following before you turn on PostgREST:
   in a served schema, `PUBLIC` must not still be able to run any of them.
   A function's owner keeps its own `EXECUTE`, which is allowed.
 
-Otherwise, pgEdge Starfleet refuses to turn on PostgREST and displays the
-reason, such as the missing schema, the membership, or the function.
+If a requirement is not met, pgEdge Starfleet refuses to turn on PostgREST
+and displays the reason, such as the missing schema, the membership, or the
+function.
 
 ## Enabling PostgREST
 
-You turn on PostgREST with the `Turn on PostgREST` wizard, which has four
-wizard steps: `Keys`, `Network`, `Data`, and `Connect`. Select `Next` to
-move to the following wizard step, or select a completed wizard step to
-return to it. The wizard marks missing information in red.
+Use the `Turn on PostgREST` wizard to enable PostgREST; the wizard walks you
+through four steps:
+
+- `Keys`
+- `Network`
+- `Data`
+- `Connect`
+
+Select `Next` to move to the following wizard step, or select the name of a
+previous wizard step to return to that step. The wizard marks missing
+information in red.
 
 Use the following steps to open the wizard:
 
 1. Open your database's management page, or its `Services` page.
 
-    The management page shows a PostgREST card under `AI Services`,
+    The management page shows a PostgREST pane under `AI Services`,
     beside the `MCP Server` and `RAG Server`.
 
-2. Select `Enable PostgREST` on the PostgREST card.
+2. Select `Enable PostgREST` on the PostgREST pane.
 
     If the button is inactive, its help icon displays `Database not
-    available`. The database must be in one of the statuses listed in
-    [Before You Start](#before-you-start).
+    available`. The database must be in one of the statuses listed
+    [here](#before-you-start).
 
 !!! note "Screenshot needed"
 
-    `managed_postgrest_enable.png`: the PostgREST card with the Enable
+    `managed_postgrest_enable.png`: the PostgREST pane with the Enable
     PostgREST button
 
 ### Choosing Your Keys
@@ -206,17 +216,17 @@ Use the following steps to connect to the API:
     key moves from `Creating` to `Waits for PostgREST` or `Checking the
     role`, then to `Ready` or `Refused`. A key that cannot be created
     displays `Not created` with `Try again`. You can close the wizard
-    while it shows progress, because the PostgREST card shows the same
+    while it shows progress, because the PostgREST pane shows the same
     progress. If PostgREST does not start, the wizard step displays the
     reason, or `PostgREST did not start with these settings. The
-    PostgREST card shows when it is running.`
+    PostgREST pane shows when it is running.`
 
 2. For a secret key, copy its token and store it in your server's
    environment.
 
-    The token is shown only once. If you close the wizard first, the
+    The token is displayed only once. If you close the wizard first, the
     wizard asks `You will not see this key again. Close without saving
-    it?`. Selecting `Close anyway` loses the token for good, and you must
+    it?`. Selecting `Close anyway` loses the token permanently, and you must
     revoke the key and create another key.
 
 3. For a secret key, select `I've saved my key`.
@@ -250,47 +260,54 @@ Use the following steps to connect to the API:
     `managed_postgrest_setup_connect.png`: the Connect wizard step with a
     running PostgREST and the secret key's token
 
-### Reviewing PostgREST
+## Reviewing PostgREST Details
 
-When PostgREST is on, the PostgREST card on the `Services` page displays
-the following items:
+When PostgREST is on, the PostgREST pane on the `Services` page displays:
 
-- A status badge with PostgREST's state, described in
+- a status badge with PostgREST's state, described in
   [Understanding PostgREST's State](#understanding-postgrests-state).
-- The `Schemas` that PostgREST serves, with the first schema marked
+- the `Schemas` that PostgREST serves, with the first schema marked
   `(default)`.
-- The `Endpoint` and a copy icon, while PostgREST is `Running` or
-  `Refused`. In any other state, the card displays `The endpoint appears
+- the `Endpoint` and a copy icon, while PostgREST is `Running` or
+  `Refused`. In any other state, the pane displays `The endpoint appears
   here once PostgREST is running.`
-- The IP allowlist, allowed origins, and API keys of the PostgREST API,
+- the IP allowlist, allowed origins, and API keys of the PostgREST API,
   each described later on this page.
 
-The endpoint is your database's domain with `/rest/v1` appended, for
-example `https://<your-domain>/rest/v1`. The card on the management page
-shows the status badge, the endpoint, and the IP allowlist. Select
-`Manage` there to open the `Services` page. The Activity Log records each
-change to PostgREST as an `update-managed` task on a database, or an
+Select `Manage` on the PostgREST pane to open the `Services` page. The endpoint
+is your database's domain with `/rest/v1` appended, for example
+`https://<your-domain>/rest/v1`. The Activity Log records each change to
+PostgREST as an `update-managed` task on a database, or an
 `update-branch-postgrest` task when you change a branch's allowed origins.
 
 !!! note "Screenshot needed"
 
-    `managed_postgrest_enabled.png`: the PostgREST card on the Services
+    `managed_postgrest_enabled.png`: the PostgREST pane on the Services
     page, running, with schemas, endpoint, allowlist, origins and keys
 
-### Changing the Served Schemas
+## Changing the Served Schemas
 
-The setup serves one schema. To serve more schemas, select `Configure` on
-the PostgREST card. The `Configure PostgREST` dialog lists the `Schemas to
-serve`. Select `Add schema` to serve another schema, up to a limit of 16.
+The setup serves one schema, and you can serve up to 16 schemas from the
+PostgREST pane.
+
+Use the following steps to change the served schemas:
+
+1. Select `Configure` on the PostgREST pane.
+
+    The `Configure PostgREST` dialog lists the `Schemas to serve`.
+
+2. Select `Add schema` to serve another schema, up to a limit of 16.
+
+3. Select `Save changes` to apply the list.
+
 A request that does not name a schema uses the first schema in the list.
 To name a schema, send its name in the `Accept-Profile` header on a read,
 or the `Content-Profile` header on a write. A schema that is not served
-returns `406`.
-Select `Save changes` to apply the list.
+returns [`406`](#troubleshooting).
 
 ## Understanding PostgREST's State
 
-The status badge on the PostgREST card shows one of the following states:
+The status badge on the PostgREST pane shows one of the following states:
 
 - `Not enabled` means that PostgREST is not running on the database.
 - `Pending` means that pgEdge Starfleet is deploying or changing
@@ -298,26 +315,30 @@ The status badge on the PostgREST card shows one of the following states:
 - `Running` means that the deployment is complete and PostgREST is serving
   requests.
 - `Refused` means that the database refused the latest settings, such as
-  a schema that does not exist. The card displays `Your saved schemas are
+  a schema that does not exist. The pane displays `Your saved schemas are
   not live` with the database's reason. The IP allowlist and allowed
   origins are already in effect. Fix the schemas and save again. If
   PostgREST was already running, it keeps serving its previous settings.
   If the refusal came when you turned on PostgREST, or because of the
   `anon` role, PostgREST serves no requests until you fix the cause.
 - `Failed` means that PostgREST could not be deployed. The Activity Log
-  records the cause, and the card displays the reason when one is
+  records the cause, and the pane displays the reason when one is
   available.
 - `Removing` means that pgEdge Starfleet is turning off PostgREST.
 
 ## Granting Access to the API
 
-PostgREST serves only what a key's role is granted. When you turn on
+PostgREST serves only what a key's role is granted access to. When you turn on
 PostgREST, pgEdge Starfleet creates the `anon` role with no grants. pgEdge
-Starfleet also revokes public access to your own functions in the served
-schemas, and new functions there start closed to the public. Grant each
-role what it should reach, connected as `admin` as
-described in
+Starfleet also revokes `EXECUTE` from `PUBLIC` on your own functions in the
+served schemas, and new functions there start closed to `PUBLIC`.
+
+Connect as `admin` and grant access to those database objects each role should
+be able to reach; for connection details, see
 [Connecting to a pgEdge Starfleet Database](../connecting/managed_index.md).
+For information about granting privileges, see
+[Privileges](https://www.postgresql.org/docs/current/ddl-priv.html) in the
+PostgreSQL documentation.
 
 In the following example, the SQL statements let a publishable key read
 the `products` table and call one function:
@@ -329,7 +350,7 @@ GRANT EXECUTE ON FUNCTION public.search_products(text) TO anon;
 ```
 
 A secret key's role also needs its own `GRANT EXECUTE` for each function
-that it calls, because the public grant is gone.
+that it calls, because pgEdge Starfleet revokes the `PUBLIC` grant.
 
 !!! warning
 
@@ -345,25 +366,29 @@ that it calls, because the public grant is gone.
 
     Functions that belong to an extension keep their own privileges, and
     are reachable as soon as PostgREST starts in a schema that `anon` can
-    use, such as `public`. An extension that you
-    install usually lets every role run its functions. A publishable key
-    can then call those functions when the extension sits in a served
-    schema. Install extensions in a schema that PostgREST does not serve,
-    or revoke `EXECUTE` from `PUBLIC` on each extension function that
-    `anon` should not reach.
+    use, such as `public`. An extension that you install usually lets
+    every role run its functions. A publishable key can then call those
+    functions when the extension sits in a served schema. Install
+    extensions in a schema that PostgREST does not serve, or revoke
+    `EXECUTE` from `PUBLIC` on each extension function that `anon` should
+    not reach.
 
-Never let `anon` run a function that switches roles (`SET ROLE`) to a name
-that the caller provides, or that pastes the caller's input into SQL it
-runs without quoting it. Either function lets a publishable key act as
-another key's role. To build SQL from input, quote it with `format()`,
+Never let `anon` run a function that switches roles (`SET ROLE`) to a name that
+the caller provides, or that pastes the caller's input into SQL it runs without
+quoting it. Either function lets a publishable key act as another key's role.
+To build SQL from input, quote it with
+[`format()`](https://www.postgresql.org/docs/current/functions-string.html#FUNCTIONS-STRING-FORMAT),
 using `%L` for values and `%I` for names.
 
+### Reloading the Schema Cache
+
 PostgREST detects new tables, views, and functions in a served schema
-automatically, so you do not need to restart PostgREST. A change outside
-the served schemas can still affect the API. Examples are a new foreign
-key on a table that a served view reads, or a new value in an enum that a
-served column uses. In the following example, the SQL statement reloads
-PostgREST's schema cache after such a change:
+automatically, so you do not need to restart PostgREST. A change outside the
+served schemas that affects the API is not detected; you must reload
+PostgREST's schema cache manually. For example, reload the cache after you add
+a foreign key to a table that a served view reads, or add a value to an enum
+that a served column uses. The following SQL statement reloads the schema
+cache:
 
 ```sql
 NOTIFY pgrst, 'reload schema';
@@ -411,14 +436,15 @@ pgEdge Starfleet limits every request in the following ways:
 
 ## Allowing Addresses to Reach the API
 
-PostgREST has its own IP allowlist, separate from the database's
-allowlist. An empty IP allowlist refuses every request with `403`, and
-the PostgREST card then displays `Running, but connections are blocked
-until an IP range is allowed.` On the `Services` page, select the `Add my
-current IP` button to add the address that the console sees you
-connecting from. To enter another range, select `Add a range`. When the
-IP allowlist has a range, select `Edit` to change it. For more
-information, see
+PostgREST has its own IP allowlist, separate from the database's allowlist. An
+empty IP allowlist refuses every request with `403`. The PostgREST pane on the
+management page then displays
+`Running, but connections are blocked until an IP range is allowed.` with an
+`Add my IP` button, and the `Services` page displays `No IP ranges allowed`. On
+the `Services` page, select the `Add my current IP` button to add the address
+that the console sees you connecting from. To enter another range, select
+`Add a range`. When the IP allowlist has a range, select `Edit` to change it.
+For more information, see
 [Controlling Network Access](../using_database/managed_network_access.md).
 
 ### Allowing Browser Origins
@@ -427,25 +453,36 @@ A web page can call the API from a browser only if the page's origin is
 listed under `Allowed origins`. Server-side clients do not send an origin,
 so this list does not affect them. Browser access is off by default.
 
-To allow a web page to call the API, select `Edit` beside `Allowed
-origins` and turn on `Allow browser requests from these origins`. Enter
-each origin in the form `scheme://host[:port]`, such as
-`https://app.example.com`, or `http://localhost:3000` during development.
-Select `Add origin` to add another origin, then select `Save origins`.
+To allow a web page to call the API, select `Edit` beside `Allowed origins` and
+turn on `Allow browser requests from these origins`. Enter each origin in the
+form `scheme://host[:port]`; for example, `https://app.example.com` for a
+deployed site, or `http://localhost:3000` for an app that you run on your own
+computer while you develop it. Select `Add origin` to add another origin, then
+select `Save origins`.
 
 !!! note "Screenshot needed"
 
     `managed_postgrest_origins.png`: the Allowed origins dialog
 
-An origin consists of an `http` or `https` scheme, the host, and an
-optional port, in at most 255 characters. The console refuses a path, a
-wildcard, or a duplicate origin, and accepts up to 32 origins. Turning
-browser access off keeps your list, so you can turn browser access on
+An origin consists of:
+
+- an `http` or `https` scheme.
+- the host identifier.
+- an optional port.
+
+An origin can be at most 255 characters long. The console accepts up to 32
+origins, and refuses:
+
+- any origin that includes a path.
+- any origin that includes a wildcard.
+- a duplicate origin.
+
+Turning browser access off retains your list, so you can turn browser access on
 again later without entering the origins again.
 
 ## Managing API Keys
 
-The `API keys` list on the PostgREST card shows your keys on two tabs,
+The `API keys` list on the PostgREST pane shows your keys on two tabs,
 `Secret` and `Publishable`, each with its count. Each row shows the key's
 name, its role or token, its creation time, and its status. A database or
 branch can hold up to 100 keys, and its secret keys can act as up to 31
@@ -461,22 +498,35 @@ different roles.
 Use the following steps to create a key:
 
 1. Select `Create key` in the `API keys` list.
-2. Enter a `Name` of 1 to 64 characters. No other unrevoked key on the
-   database can have the same name.
+
+2. Enter a unique `Name` for the key, up to 64 characters long.
+
+    You can reuse the name of a revoked key, but not the name of a key that
+    hasn't been revoked.
+
 3. Choose `Secret` or `Publishable` as the `Kind`.
-4. For a secret key, enter the database `Role` that the key acts as. The
-   role must already exist. For more information, see
-   [Choosing a Role for a Secret Key](#choosing-a-role-for-a-secret-key).
-5. Select `Create key`. A task delivers the key to PostgREST, and the
-   Activity Log records the task as `update-managed-postgrest-keys` on a
-   database, or `update-branch-keys` on a branch. The key works when the
-   task finishes and the key's status is `Active`. The status does not
-   show whether the task has finished. For more information, see
-   [Understanding a Key's Status](#understanding-a-keys-status).
-6. For a secret key, select `Copy token` and store the token. The token
-   is shown only once. If you close the dialog first and select `Close
-   anyway`, the token is lost, and you must revoke the key and create
-   another key.
+
+4. For a secret key, provide the name of an existing database `Role` that the
+    key acts as.
+
+    For more information, see
+    [Choosing a Role for a Secret Key](#choosing-a-role-for-a-secret-key).
+
+5. Select `Create key`.
+
+    A task delivers the key to PostgREST, and the Activity Log records the
+    task as `update-managed-postgrest-keys` on a database, or
+    `update-branch-keys` on a branch. The key works when the task
+    finishes and the key's status is `Active`. The status does not show
+    whether the task has finished. For more information, see
+    [Understanding a Key's Status](#understanding-a-keys-status).
+
+6. For a secret key, select `Copy token` and store the token.
+
+    The token is displayed only once. If you close the dialog first and
+    select `Close anyway`, the token is lost, and you must revoke the key
+    and create another key.
+
 7. For a secret key, select `I've stored it`.
 
 A publishable key's token stays visible in the list, and you can copy the
@@ -492,10 +542,10 @@ token at any time.
     `managed_postgrest_secret_token.png`: the one-time secret token with
     Copy token
 
-While a key task runs, the database or branch is busy. It refuses other
-changes, such as PostgREST's settings, the IP allowlist, allowed origins,
-turning PostgREST off, or a resize. You can still create and revoke keys,
-and a later task delivers them.
+While a key task runs, the database or branch is busy. The busy database
+or branch refuses other changes, such as PostgREST's settings, the IP
+allowlist, allowed origins, turning PostgREST off, or a resize. You can
+still create and revoke keys, and a later task delivers them.
 
 ### Choosing a Role for a Secret Key
 
@@ -510,25 +560,35 @@ GRANT USAGE ON SCHEMA public TO orders_api;
 GRANT SELECT, INSERT ON public.orders TO orders_api;
 ```
 
+If `orders` uses a `serial` column for its ID, also grant the role use of
+the column's sequence; otherwise an insert fails with `permission denied for
+sequence orders_id_seq`. An identity column needs no separate grant:
+
+```sql
+GRANT USAGE ON SEQUENCE public.orders_id_seq TO orders_api;
+```
+
 Run the `GRANT` statements as the owner of the schema and table, or as a
 role that holds those privileges `WITH GRANT OPTION`. `CREATEROLE` lets
 a role create `orders_api`, but not grant access to tables it does not
 own.
 
-A role name must start with a lowercase letter or an underscore, use only
-lowercase letters, digits, and underscores, and be at most 63 characters.
+A role name must:
+
+- start with a lowercase letter or an underscore.
+- use only lowercase letters, digits, and underscores.
+- be at most 63 characters long.
+
 The `Create API key` dialog refuses a role that:
 
 - is `admin`, `app`, or `app_read_only`.
-- is reserved by Postgres or pgEdge Starfleet, such as `postgres` or
-  `streaming_replica`, or has a name that starts with `pg_`, `pgedge_`,
-  or `cnpg_`.
+- is a [reserved role](#before-you-start).
 
-The database then checks the role, and marks the key `Refused` if the
-role:
+The database checks the role, and marks the key `Refused` if the role:
 
 - does not exist.
-- is a member of `admin`, `app`, `app_read_only`, or a reserved role.
+- is a member of `admin`, `app`, `app_read_only`, or a
+  [reserved role](#before-you-start).
 - has the `SUPERUSER`, `CREATEROLE`, `REPLICATION`, or `BYPASSRLS`
   attribute, directly or through a role that it is a member of.
 
@@ -554,10 +614,10 @@ with the same reason.
 ### Revoking a Key
 
 To revoke a key, select `Revoke` beside the key, then select `Revoke key`.
-Clients that use the key lose access when the revoke's task finishes. If
-another key change is already in progress, the revoke takes effect after
-that change finishes. Revoking a key does not affect other keys, and a revoked
-key cannot be restored.
+Clients that use the key lose access when the revocation task finishes.
+If another key change is already in progress, the revocation takes effect
+after that change finishes. Revoking a key does not affect other keys, and
+a revoked key cannot be restored.
 
 ## Using PostgREST on a Branch
 
@@ -580,7 +640,7 @@ branch's keys are separate from the source's keys:
 
 The branch's served schemas are copied from the source and cannot be
 changed. You can create and revoke the branch's keys, and change the
-branch's allowed origins, on the PostgREST card on the branch's page.
+branch's allowed origins, on the PostgREST pane on the branch's page.
 For more information, see
 [Creating and Managing Branches](../using_console/managed_branches.md).
 
@@ -599,7 +659,7 @@ PostgREST:
 
 ## Disabling PostgREST
 
-To turn off PostgREST, select `Disable` on the PostgREST card, then select
+To turn off PostgREST, select `Disable` on the PostgREST pane, then select
 `Disable PostgREST` in the confirmation dialog. Turning off PostgREST
 revokes every API key, and a revoked key cannot be restored. If you turn
 on PostgREST again, create new keys. Turning off PostgREST leaves your
@@ -608,90 +668,96 @@ unchanged.
 
 ## Troubleshooting
 
-The following sections describe common PostgREST errors and how to
-resolve them.
+The following list describes common PostgREST errors, their causes, and how
+to resolve them:
 
-### Getting `401` An API Key Is Required
+- **`401` with `An API key is required in the apikey or Authorization header`**
 
-The response says `An API key is required in the apikey or Authorization
-header`. The request carried no key. Send the key in the `apikey` or
-`Authorization` header.
+    The request carried no key. Send the key in the `apikey` or `Authorization`
+    header.
 
-### Getting `401` The API Key Is Not a pgEdge Key
+- **`401` with `The API key is not a pgEdge key...`**
 
-The response says `The API key is not a pgEdge key...`. pgEdge Starfleet
-did not issue the key, or the request sent more than one `apikey` or
-`Authorization` header. Send one header with a key from the `API keys`
-list.
+    pgEdge Starfleet did not issue the key, or the request sent more than one
+    `apikey` or `Authorization` header. Send one header with a key from the
+    `API keys` list.
 
-### Getting `401` Secret Keys Belong on Servers
+- **`401` with `Secret keys belong on servers. Use a publishable key in the browser.`**
 
-The response says `Secret keys belong on servers. Use a publishable key in
-the browser.` The request sent a secret key with an `Origin` header.
-Browsers send that header, and so do some server HTTP clients. Use a
-publishable key in browser code, and configure a server client not to send
-`Origin`.
+    The request sent a secret key with an `Origin` header. Browsers send that
+    header, and so do some server HTTP clients. Use a publishable key in
+    browser code, and configure a server client not to send `Origin`.
 
-### Getting `401` API Keys Are Not Accepted in the URL
+- **`401` with `API keys are not accepted in the URL...`**
 
-The response says `API keys are not accepted in the URL...`. The request
-carried the key in its path or query string. Move the key to the `apikey`
-or `Authorization` header.
+    The request carried the key in its path or query string. Move the key to
+    the `apikey` or `Authorization` header.
 
-### Getting `401` The Headers Carry Different Keys
+- **`401` with `The apikey and Authorization headers carry different keys`**
 
-The response says `The apikey and Authorization headers carry different
-keys`. The request sent a different key in each header. Send the same key
-in both headers, or use only one header.
+    The request sent a different key in each header. Send the same key in both
+    headers, or use only one header.
 
-### Getting `401` for a Key That Worked Before
+- **`401` for a key that used to work**
 
-A key that used to work now returns `401`. The key was revoked, or it
-belongs to another database or branch. For a secret key, its role may also
-have been dropped. Use a key from this database's `API keys` list. If the
-role is gone, create the role, then create a new key for the role.
+    The key was revoked, or it belongs to another database or branch. For a
+    secret key, its role may also have been dropped. Use a key from this
+    database's `API keys` list. If the role is gone, create the role, then
+    create a new key for the role.
 
-### Getting `403` Permission Denied for Table
+- **`403` with `permission denied for table ...`**
 
-The response says `permission denied for table ...`. The key's role has no
-grant on the table. Grant access to the role, as described in
-[Granting Access to the API](#granting-access-to-the-api), or use a key
-whose role has the grant.
+    The key's role has no grant on the table. Grant access to the role, as
+    described in [Granting Access to the API](#granting-access-to-the-api), or
+    use a key whose role has the grant.
 
-### Getting `403` Permission Denied to Set Role
+- **`403` with `permission denied to set role`**
 
-The response says `permission denied to set role`. The database refused
-the secret key's role, or has not checked the role yet. Check the key's
-status in the `API keys` list, as described in
-[Understanding a Key's Status](#understanding-a-keys-status).
+    The database refused the secret key's role, or has not checked the role
+    yet. Check the key's status in the `API keys` list, as described in
+    [Understanding a Key's Status](#understanding-a-keys-status).
 
-### Getting `403` With No PostgREST Error Body
+- **`403` with no PostgREST error body**
 
-The response is `403` without a PostgREST error body. Your address is not
-in the PostgREST IP allowlist. Add your address to the IP allowlist, as
-described in
-[Allowing Addresses to Reach the API](#allowing-addresses-to-reach-the-api).
+    Your address is not in the PostgREST IP allowlist. Add your address to the
+    IP allowlist, as described in
+    [Allowing Addresses to Reach the API](#allowing-addresses-to-reach-the-api).
 
-### Getting a CORS Error in the Browser
+- **`406`**
 
-The browser console reports a CORS error for a request to the API. The
-page's origin is not listed under `Allowed origins`, or browser access is
-off. Add the origin, as described in
-[Allowing Browser Origins](#allowing-browser-origins).
+    The request named a schema in the `Accept-Profile` or `Content-Profile`
+    header that PostgREST does not serve. Name a served schema, or add the
+    schema as described in
+    [Changing the Served Schemas](#changing-the-served-schemas).
 
-### Getting `503` From the Database
+- **`429` with a `Retry-After` header**
 
-The response is `503` with the message `The database is not accepting
-connections right now` or `The connection to the database failed`. The
-database is restarting or unavailable. Retry the request after a short
-wait.
+    The request went over a rate limit for your address or key. Wait for the
+    time in the `Retry-After` header, then retry; see
+    [Understanding Request Limits](#understanding-request-limits).
 
-### Getting `504` Timeouts
+- **The browser console reports a CORS error for a request to the API**
 
-The response is `504`. Every PostgREST connection to the database was busy
-for 2 seconds, or the request got no answer within 12 seconds. PostgREST's
-connection pool grows with the database size. Speed up slow queries, or
-resize the database.
+    The page's origin is not listed under `Allowed origins`, or browser access
+    is off. Add the origin, as described in
+    [Allowing Browser Origins](#allowing-browser-origins).
+
+- **`500` with `canceling statement due to statement timeout`**
+
+    Postgres cancelled a query that ran longer than 8 seconds. Make the query
+    faster, for example with an index or a smaller result; see
+    [Understanding Request Limits](#understanding-request-limits).
+
+- **`503` with `The database is not accepting connections right now` or `The connection to the database failed`**
+
+    The database is restarting or unavailable. Retry the request after a short
+    wait.
+
+- **`504`**
+
+    Every PostgREST connection to the database was busy for 2 seconds, or the
+    request got no answer within 12 seconds. PostgREST's connection pool grows
+    with the database size. Speed up slow queries, or resize the database.
 
 ## Next Steps
 
