@@ -327,7 +327,8 @@ that a replica has stored each commit; the replica might not have applied the
 commit yet.
 
 Lag increases during periods of heavy writes, or when a long query on a replica
-prevents the replica from applying changes. The following query, run on a
+prevents the replica from applying changes. The read hostnames continue to
+route connections to a replica that is behind. The following query, run on a
 replica, shows the age of the newest transaction that the replica has applied:
 
 ```sql
@@ -586,6 +587,9 @@ The following table describes how each event affects replica billing:
 | Suspend the database | Billing for replicas pauses until the database resumes. |
 | Restore from a backup | Billing for replicas stops during the restore, and starts again when the replicas are rebuilt. |
 | Delete the database | Billing for replicas stops. |
+
+If a zone has no capacity when you create or restore a database, billing
+includes the replicas that pgEdge Starfleet has not built yet.
 
 Removing replicas and changing `No data loss on failover` do not require a
 payment method.
