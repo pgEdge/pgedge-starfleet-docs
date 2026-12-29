@@ -32,7 +32,7 @@ create it:
 | Region | The same region as the source. |
 | Postgres version | The same version as the source. |
 | Database name and user | The same database name and user name as the source. |
-| Services | The MCP server and RAG server the source was running, with the same configuration. |
+| Services | The MCP server, RAG server, and PostgREST the source was running, with the same configuration. PostgREST gets its own API keys. |
 | Network access for Postgres | Either the source's current allowlist rules, or a new set of rules defined just for the branch. |
 
 Creating the branch fixes each of these settings. A later change to
@@ -40,8 +40,8 @@ the source database, such as a new allowlist rule, does not change
 the branch.
 
 The network access you choose covers connections to Postgres only. The MCP
-server and RAG server on a branch keep the allowlists they had on the source
-database.
+server, RAG server, and PostgREST on a branch keep the allowlists they had on
+the source database.
 
 ## Branch Credentials
 
@@ -59,6 +59,13 @@ A RAG server on the branch has its own address. The RAG server
 details display `Same API tokens as the source.`, because the RAG
 server uses the source's provider keys. Point a RAG integration at
 the branch's `API base URL` to query the branch.
+
+If the source runs PostgREST, the branch's PostgREST has its own address
+and its own API keys, one for each key on the source, with the same name,
+kind, and role. The source's keys do not work on the branch, and the
+branch's keys do not work on the source. The `Create branch` dialog
+displays the new keys' tokens. Copy the secret tokens there, because they
+are shown only once.
 
 ## Branching Limitations
 
@@ -86,7 +93,8 @@ Use the following workarounds to reconfigure your branch as needed:
   it directly from the source database.
 - A branch's services cannot be added, changed or removed. For a
   branch with different services, change the services on the source,
-  then create a new branch.
+  then create a new branch. The exception is PostgREST, whose API keys
+  and allowed origins can change on the branch.
 
 ### Limitations on the Source Database
 

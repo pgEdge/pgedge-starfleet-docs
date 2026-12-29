@@ -51,6 +51,7 @@ nav:
       - Enabling AI Services:
         - Enabling and Using the MCP Server: managed/serving_ai_content/managed_mcp.md
         - Enabling and Using the RAG Server: managed/serving_ai_content/managed_rag.md
+        - Enabling and Using PostgREST: managed/serving_ai_content/managed_postgrest.md
       - Monitoring System Metrics: managed/using_console/managed_metrics.md
       - Reviewing the Log Files: managed/using_console/managed_logs.md
       - Restoring from Backup: managed/using_console/managed_backups.md
