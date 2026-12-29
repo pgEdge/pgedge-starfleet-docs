@@ -50,8 +50,9 @@ You need the following before you turn on PostgREST:
   privileges.
 - A schema named `pgedge` must not be owned by your roles or allow them
   to create objects.
-- Every function in a served schema must stop being runnable by every
-  role when pgEdge Starfleet revokes `EXECUTE` from `PUBLIC`.
+- After pgEdge Starfleet revokes `EXECUTE` from `PUBLIC` on the functions
+  in a served schema, `PUBLIC` must not still be able to run any of them.
+  A function's owner keeps its own `EXECUTE`, which is allowed.
 
 Otherwise, pgEdge Starfleet refuses to turn on PostgREST and displays the
 reason, such as the missing schema, the membership, or the function.
@@ -123,8 +124,9 @@ Use the following steps to fill in the IP allowlist:
 
 1. To try the examples from your computer, select `Add my current IP`.
 
-    The button shows your address. If your computer connects over IPv6,
-    add the IPv4 range that you connect from instead.
+    The button shows your address. If your computer has only an IPv6
+    connection, connect through an IPv4 network or proxy, and add that
+    connection's outgoing IPv4 address.
 
 2. To add another range, enter the range under `Add a range`, then select
    `Add`.
@@ -468,8 +470,9 @@ Use the following steps to create a key:
 5. Select `Create key`. A task delivers the key to PostgREST, and the
    Activity Log records the task as `update-managed-postgrest-keys` on a
    database, or `update-branch-keys` on a branch. The key works when the
-   task finishes. The key's status does not show whether the task has
-   finished.
+   task finishes and the key's status is `Active`. The status does not
+   show whether the task has finished. For more information, see
+   [Understanding a Key's Status](#understanding-a-keys-status).
 6. For a secret key, select `Copy token` and store the token. The token
    is shown only once. If you close the dialog first and select `Close
    anyway`, the token is lost, and you must revoke the key and create
@@ -506,6 +509,11 @@ CREATE ROLE orders_api NOLOGIN;
 GRANT USAGE ON SCHEMA public TO orders_api;
 GRANT SELECT, INSERT ON public.orders TO orders_api;
 ```
+
+Run the `GRANT` statements as the owner of the schema and table, or as a
+role that holds those privileges `WITH GRANT OPTION`. `CREATEROLE` lets
+a role create `orders_api`, but not grant access to tables it does not
+own.
 
 A role name must start with a lowercase letter or an underscore, use only
 lowercase letters, digits, and underscores, and be at most 63 characters.
