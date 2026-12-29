@@ -56,6 +56,7 @@ Each size has these resources:
 | Size | vCPU | RAM | Storage | Connections |
 |------|------|-----|---------|-------------|
 | Small | 1 vCPU | 2 GB | 25 GB | 20 |
+| Medium | 2 vCPU | 4 GB | 50 GB | 35 |
 | Large | 2 vCPU | 8 GB | 50 GB | 50 |
 | XL | 4 vCPU | 16 GB | 150 GB | 100 |
 
