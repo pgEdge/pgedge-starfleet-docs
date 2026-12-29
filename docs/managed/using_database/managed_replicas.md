@@ -1,5 +1,20 @@
 # Understanding Replicas
 
+<!-- markdownlint-disable MD033 -->
+<style>
+/* Wrap table text on this page; extra.css keeps cells on one line. */
+.md-typeset table:not([class]) td,
+.md-typeset table:not([class]) th {
+    white-space: normal;
+}
+
+/* Keep field names such as read_only_host in one piece. */
+.md-typeset table:not([class]) code {
+    word-break: normal;
+}
+</style>
+<!-- markdownlint-enable MD033 -->
+
 A replica is a continuously updated, read-only copy of a pgEdge Starfleet
 Managed database. Each replica runs in its own availability zone, in the same
 region as the primary. The primary is the one instance that accepts writes. A
