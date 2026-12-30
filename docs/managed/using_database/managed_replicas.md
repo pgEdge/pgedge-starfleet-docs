@@ -510,12 +510,20 @@ import logging
 import time
 import psycopg
 
+CONNECTION_OPTIONS = {
+    "connect_timeout": 5,
+    "keepalives_idle": 10,
+    "keepalives_interval": 5,
+    "keepalives_count": 3,
+    "tcp_user_timeout": 25000,
+}
+
 def save_order(dsn, order_id, total, max_wait=300):
     deadline = time.monotonic() + max_wait
     delay = 1
     while True:
         try:
-            with psycopg.connect(dsn, connect_timeout=5) as conn:
+            with psycopg.connect(dsn, **CONNECTION_OPTIONS) as conn:
                 conn.execute(
                     "INSERT INTO orders (id, total) VALUES (%s, %s) "
                     "ON CONFLICT (id) DO NOTHING",
@@ -530,10 +538,15 @@ def save_order(dsn, order_id, total, max_wait=300):
             delay = min(delay * 2, 15)
 ```
 
+The keepalive settings and `tcp_user_timeout` close a connection to a failed
+server after about 25 seconds, so that the example retries instead of waiting.
+The `tcp_user_timeout` setting works on Linux; other operating systems can
+ignore the setting. These settings do not stop a slow query on a healthy
+server; add a query timeout to limit slow queries.
+
 The example also retries errors that a retry cannot fix, such as a wrong
 password. The example logs each error so that you can identify the cause before
-the five minutes end. The example does not set a query timeout; add a timeout
-for production use.
+the five minutes end.
 
 ### Reviewing Failover and Switchover Times
 
