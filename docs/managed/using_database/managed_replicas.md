@@ -104,9 +104,8 @@ The following limits also apply to replicas:
 ## Adding and Removing Replicas
 
 You can choose the number of replicas when you create a database, and change
-the number at any time. Adding a replica does not interrupt the primary; the
-primary continues to accept reads and writes while pgEdge Starfleet builds the
-replica.
+the number later. Adding a replica does not interrupt the primary; the primary
+continues to accept reads and writes while pgEdge Starfleet builds the replica.
 
 ### Preparing to Add Replicas
 
@@ -230,7 +229,7 @@ The following table describes how each operation affects the replicas:
 
 | Operation | Effect on replicas |
 |-----------|--------------------|
-| Upgrade the size | pgEdge Starfleet resizes the replicas first, and then switches the primary role to a resized replica. Open connections close once. |
+| Upgrade the size | pgEdge Starfleet resizes the replicas first, and then switches the primary role to a resized replica. Open connections to the main hostname close once. Connections to the read hostnames can close more than once. |
 | Suspend and resume | The replicas stop with the primary, and restart when the database resumes. |
 | Restore from a backup | pgEdge Starfleet restores the primary first, and then rebuilds the replicas. The database cannot fail over, and the read hostnames do not accept connections, until a replica is ready. |
 | Create a branch | The branch has no replicas, even when the source database has replicas. |
@@ -468,10 +467,12 @@ the database can fail over again before the new replica is ready:
 
 pgEdge Starfleet uses a switchover for size upgrades, Postgres updates, and
 other maintenance that restarts an instance. pgEdge Starfleet updates the
-replicas first, and then moves the primary role to an updated replica. A
-switchover does not lose committed writes in any configuration. The console and
-the API do not offer a way to request a switchover directly; upgrading the size
-of a database with replicas causes one.
+replicas first, and then moves the primary role to an updated replica. Each
+replica restarts during the update, which closes the connections to that
+replica. With one replica, the replicas-only hostname refuses connections while
+the replica restarts. A switchover does not lose committed writes in any
+configuration. The console and the API do not offer a way to request a
+switchover directly; upgrading the size of a database with replicas causes one.
 
 ### Preparing Your Application
 
@@ -656,6 +657,9 @@ database size divided by 720, the number of hours in a 30-day month. The charge
 for a full month therefore varies slightly with the number of days in the
 month.
 
+pgEdge bills replica hours after use, so each monthly invoice includes the
+hours from the previous billing period.
+
 Your invoice displays one line for each database that has replicas. The line
 shows the total hours of all the replicas of that database. For example, the
 database `orders` has two Medium replicas that run for an entire 30-day month.
@@ -677,7 +681,7 @@ The following table describes how each event affects replica billing:
 | Add a replica | Billing starts when pgEdge Starfleet finishes building the replica. |
 | Remove a replica | Billing for the replica stops. |
 | Replace a failed replica | Billing continues while pgEdge Starfleet builds the replacement. |
-| Upgrade the size | The hourly rate changes to the rate for the new size. |
+| Upgrade the size | The hourly price changes to the price for the new size. |
 | Suspend the database | Billing for replicas pauses until the database resumes. |
 | Restore from a backup | Billing for replicas stops during the restore, and starts again when the replicas are rebuilt. |
 | Delete the database | Billing for replicas stops. |
