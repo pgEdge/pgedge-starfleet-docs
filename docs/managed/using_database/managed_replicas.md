@@ -652,9 +652,9 @@ replica therefore costs about twice as much as a database without replicas. A
 database with two replicas costs about three times as much.
 
 pgEdge bills replicas by the hour. The hourly price is the monthly price of the
-database size divided by 720, the number of hours in a 30-day month. A replica
-that runs for an entire 31-day month therefore costs about 3% more than the
-monthly price.
+database size divided by 720, the number of hours in a 30-day month. The charge
+for a full month therefore varies slightly with the number of days in the
+month.
 
 Your invoice displays one line for each database that has replicas. The line
 shows the total hours of all the replicas of that database. For example, the
