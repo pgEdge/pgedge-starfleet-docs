@@ -76,9 +76,7 @@ Use the following guidelines to choose a configuration:
 - Choose one replica when the application must survive a zone failure, but can
   tolerate the loss of recent writes.
 - Choose two replicas with `No data loss on failover` on when the application
-  cannot lose a confirmed commit, such as an order or a payment. For the limits
-  of the guarantee, see
-  [Understanding the Limits of the Guarantee](#understanding-the-limits-of-the-guarantee).
+  cannot lose a confirmed commit, such as an order or a payment.
 - Choose two replicas with `No data loss on failover` off when read capacity
   and write speed matter more than the guarantee.
 
