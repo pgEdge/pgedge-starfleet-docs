@@ -453,11 +453,16 @@ Starfleet builds a new replica:
   replica remains. The main hostname continues to work, but the replicas-only
   hostname refuses connections. The database cannot fail over again until the
   new replica is ready.
-- If you configured two replicas, one replica remains, and the replicas-only
-  hostname continues to work. With `No data loss on failover` off, the database
-  can fail over to the remaining replica. With the setting on, a second
-  failover might have to wait until both replicas are ready, because pgEdge
-  Starfleet promotes only a replica that has every confirmed commit.
+- If you configured two replicas, one replica remains. The replicas-only
+  hostname continues to work.
+
+With two replicas, the `No data loss on failover` setting determines whether
+the database can fail over again before the new replica is ready:
+
+- If the setting is off, pgEdge Starfleet can promote the remaining replica.
+- If the setting is on, pgEdge Starfleet might wait for the new replica. Each
+  commit is stored on at least one replica, but not always on both, so the
+  remaining replica might not have every commit.
 
 ### Understanding the Steps of a Switchover
 
