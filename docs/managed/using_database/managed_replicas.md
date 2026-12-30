@@ -674,9 +674,6 @@ The following table describes how each event affects replica billing:
 If a zone has no capacity when you create or restore a database, billing
 includes the replicas that pgEdge Starfleet has not built yet.
 
-Removing replicas and changing `No data loss on failover` do not require a
-payment method.
-
 ### Adding Replicas to a Trial Database
 
 Replicas are not part of the free trial. Adding replicas to a database on a
