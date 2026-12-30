@@ -469,8 +469,9 @@ the database can fail over again before the new replica is ready:
 pgEdge Starfleet uses a switchover for size upgrades, Postgres updates, and
 other maintenance that restarts an instance. pgEdge Starfleet updates the
 replicas first, and then moves the primary role to an updated replica. A
-switchover does not lose committed writes in any configuration. You cannot
-start a switchover yourself.
+switchover does not lose committed writes in any configuration. The console and
+the API do not offer a way to request a switchover directly; upgrading the size
+of a database with replicas causes one.
 
 ### Preparing Your Application
 
