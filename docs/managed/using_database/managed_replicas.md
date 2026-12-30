@@ -337,25 +337,29 @@ see [Managing Database Roles](managed_roles.md).
 ### Accounting for Replica Lag
 
 A query on a replica can return data that is slightly out of date. For example,
-a page that reads from a replica might display an old profile immediately after
-a customer updates the profile.
-
-`No data loss on failover` does not remove replica lag. The setting guarantees
-that a replica has stored each commit; the replica might not have applied the
-commit yet.
+an application updates a customer profile on the primary, and then immediately
+reads the profile from a replica. The application might display the old
+profile.
 
 Lag increases during periods of heavy writes, or when a long query on a replica
 prevents the replica from applying changes. The read hostnames continue to
-route connections to a replica that is behind. The following query, run on a
-replica, shows the age of the newest transaction that the replica has applied:
+route connections to a replica that is behind.
+
+`No data loss on failover` does not remove replica lag. With the setting on,
+the primary waits for a replica to store each commit, but does not wait for the
+replica to apply the commit. A query cannot see a commit until the replica
+applies the commit.
+
+The metrics for the database report the lag of each replica. You can also
+measure lag with a query. The following query, run on a replica, shows the age
+of the newest transaction that the replica has applied:
 
 ```sql
 SELECT now() - pg_last_xact_replay_timestamp() AS replica_delay;
 ```
 
 The value also grows when the primary has no new transactions; a large value on
-an idle database does not indicate a problem. The metrics for the database also
-report the lag of each replica.
+an idle database does not indicate a problem.
 
 Use the following practices to account for lag:
 
