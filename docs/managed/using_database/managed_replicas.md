@@ -391,10 +391,33 @@ not slow writes on the primary. Replica reads affect each server as follows:
 If no replica is ready, both servers read from the primary.
 
 To turn on replica reads in the console, use the replica reads switch on the
-server's card in the `AI Services` pane. To turn on replica reads through the
-API, set `replica_reads` to `true` in the server's configuration.
+server's card in the `AI Services` pane.
 
 <!-- TODO(screenshot): the replica reads switch on an AI Services card -->
+
+To turn on replica reads through the API, set `replica_reads` to `true` in the
+server's configuration: `mcp_config` for the MCP Server, or `rag_config` for
+the RAG Server. The `services` field replaces the full list of services, so
+first retrieve the database and copy the current `services` list. Then send the
+full list with your change. A service that you leave out is removed.
+
+The following command turns on replica reads for a database that runs only an
+MCP Server with default settings:
+
+```bash
+curl -X PATCH https://api.pgedge.com/managed/v1/databases/<database-id> \
+  -H "Authorization: Bearer <access-token>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "services": [
+      {
+        "service_id": "<service-id>",
+        "service_type": "mcp",
+        "mcp_config": {"replica_reads": true}
+      }
+    ]
+  }'
+```
 
 Leave replica reads off when:
 
