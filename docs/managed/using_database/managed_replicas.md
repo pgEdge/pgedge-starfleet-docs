@@ -204,6 +204,24 @@ statuses:
 | `rebuilding` | pgEdge Starfleet is replacing a replica that failed. |
 | `unhealthy` | The instance is not working, or no zone has capacity for the replica. |
 
+In the following example, a database with two replicas has lost one replica,
+and pgEdge Starfleet is building a replacement. The example shows only the role
+and status of each instance:
+
+```json
+{
+  "replicas": 2,
+  "instances": [
+    {"role": "primary", "status": "healthy"},
+    {"role": "replica", "status": "healthy"},
+    {"role": "replica", "status": "rebuilding"}
+  ]
+}
+```
+
+The primary continues to accept writes, and the healthy replica continues to
+serve reads.
+
 <!-- TODO(screenshot): the database page with a primary and two replicas -->
 
 ### Understanding the Effect of Other Operations
