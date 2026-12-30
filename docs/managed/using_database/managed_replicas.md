@@ -381,8 +381,12 @@ not slow writes on the primary. Replica reads affect each server as follows:
   data through the server. A replica cannot accept writes, so replica reads are
   not available when `Allow writes` is on. For details, see
   [Enabling the MCP Server](../serving_ai_content/managed_mcp.md#enabling-the-mcp-server).
-- The RAG Server sends retrieval queries to a replica. The RAG Server does not
-  write to the database; continue to load documents through the main hostname.
+- The RAG Server searches your documents on a replica. To answer a question,
+  the RAG Server finds the relevant document chunks in the database, and sends
+  the chunks to an LLM. The RAG Server only reads documents; you load documents
+  with a separate tool, such as
+  [pgEdge Docloader](https://docs.pgedge.com/pgedge-docloader/v1-0-0/).
+  A replica cannot accept writes, so connect that tool to the main hostname.
 
 If no replica is ready, both servers read from the primary.
 
