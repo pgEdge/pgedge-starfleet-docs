@@ -376,8 +376,11 @@ The MCP Server and the RAG Server read from the primary by default. You can
 turn on replica reads for each server, so that queries from AI applications do
 not slow writes on the primary. Replica reads affect each server as follows:
 
-- The MCP Server sends queries to a replica. Replica reads are not available
-  when `Allow writes` is on.
+- The MCP Server sends queries to a replica. By default, the MCP Server can
+  only read data. The `Allow writes` setting lets an AI application also change
+  data through the server. A replica cannot accept writes, so replica reads are
+  not available when `Allow writes` is on. For details, see
+  [Enabling the MCP Server](../serving_ai_content/managed_mcp.md#enabling-the-mcp-server).
 - The RAG Server sends retrieval queries to a replica. The RAG Server does not
   write to the database; continue to load documents through the main hostname.
 
