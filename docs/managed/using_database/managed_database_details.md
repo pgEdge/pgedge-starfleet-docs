@@ -97,10 +97,10 @@ allows:
 |--------|--------------|--------------------|
 | `creating` | The database is being provisioned and is not yet available. | None of the five tasks below are allowed, though deleting the database is allowed. |
 | `available` | The database is ready for use. | All five tasks are allowed. |
-| `modifying` | A restore, resize, services change, allowlist change, or credential rotation is in progress. | None of the five tasks are allowed. Deleting the database is allowed unless an unfinished billing provision blocks it; a resize can reopen that condition. |
+| `modifying` | A restore, resize, replica change, services change, allowlist change, or credential rotation is in progress. | None of the five tasks are allowed. Deleting the database is allowed unless an unfinished billing provision blocks it; a resize can reopen that condition. |
 | `deleting` | The database is being torn down. | No task is allowed, including another delete request. |
 | `failed` | The most recent operation failed. This can result from a failed create, teardown, suspend, or resume, or from a restore that reported success without completing its cutover. The database record is retained in either case. | None of the five tasks are allowed. Deleting the database is allowed. |
-| `degraded` | A resize, credential rotation, services change, or allowlist change failed after the database was already running. | All five tasks are allowed. |
+| `degraded` | A resize, replica change, credential rotation, services change, or allowlist change failed after the database was already running. A database is also `degraded` when pgEdge Starfleet cannot build every replica after a create or a restore. | All five tasks are allowed. |
 | `suspending` | The database is being hibernated. | None of the five tasks are allowed. |
 | `suspended` | The database is hibernated. | None of the five tasks are allowed. |
 | `resuming` | The database is coming back from hibernation. | None of the five tasks are allowed. |
@@ -122,7 +122,7 @@ automatically an error:
 - Rotating credentials
 - Taking a backup
 
-Changing an allowlist follows the same rule.
+Changing an allowlist or the number of replicas follows the same rule.
 
 Every other task has fewer restrictions. Editing the display name and
 switching deletion protection do not lock the database and can
@@ -133,3 +133,6 @@ A task attempted from any status other than `available` or `degraded`
 is refused, and the console displays the API's message. Read the
 current status from the status badge, wait for `available`, and try
 again.
+
+For details about how replicas affect the status, see
+[Monitoring a Change](managed_replicas.md#monitoring-a-change).

@@ -58,6 +58,7 @@ task names currently in use:
 | `suspend-managed` | This task hibernates a database. |
 | `resume-managed` | This task brings a database back from hibernation. |
 | `update-managed-size` | This task performs a resize. |
+| `update-managed-replicas` | This task adds or removes replicas, or changes the `No data loss on failover` setting. |
 | `rotate-password-managed` | This task rotates the password for a role. |
 | `update-managed` | This task represents every services change; an MCP enable, an MCP configure, a RAG enable, and a service removal all write this same name, so the name alone does not identify which service changed. |
 | `restore-managed` | This task restores the database in place from a backup. |
