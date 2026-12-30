@@ -129,7 +129,9 @@ To add or remove replicas on an existing database:
 1. Select the database name in the navigation pane.
 2. Select `Change replicas` from the `Actions` menu.
 3. Select `0`, `1`, or `2` replicas.
-4. If you selected `2`, choose whether `No data loss on failover` is on.
+4. If you selected `2`, choose whether `No data loss on failover` is on. The
+   setting requires two replicas; see
+   [Understanding the Two-Replica Requirement](#understanding-the-two-replica-requirement).
 5. Review the change in cost, and confirm the change.
 
 <!-- TODO(screenshot): the Change replicas popup with 2 selected -->
