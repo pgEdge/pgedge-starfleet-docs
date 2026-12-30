@@ -671,8 +671,8 @@ The following table describes how each event affects replica billing:
 | Restore from a backup | Billing for replicas stops during the restore, and starts again when the replicas are rebuilt. |
 | Delete the database | Billing for replicas stops. |
 
-If a zone has no capacity when you create or restore a database, pgEdge
-Starfleet might build only some of the replicas, or none. Billing still
+When you create or restore a database, pgEdge Starfleet might be unable to
+build every replica, such as when a zone has no capacity. Billing still
 includes every replica that you requested. For example, if you request two
 replicas and pgEdge Starfleet can build only one, pgEdge bills two replicas.
 
