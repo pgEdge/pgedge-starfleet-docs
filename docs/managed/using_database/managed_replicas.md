@@ -654,10 +654,10 @@ database with two replicas costs about three times as much.
 pgEdge bills replicas by the hour, at the monthly price of the database size
 divided by 720. A replica that runs for an entire 31-day month therefore costs
 about 3% more than the monthly price of the database. When billing for a
-replica stops, a partial final hour counts as a full hour. Your invoice
-displays the replica charges for each database on a separate line, such as
-`Replicas for orders (Medium)`. If you upgrade the size during a billing
-period, the invoice displays one line for each size.
+replica stops, or the database size changes, a partial final hour counts as a
+full hour. Your invoice displays the replica charges for each database on a
+separate line, such as `Replicas for orders (Medium)`. If you upgrade the size
+during a billing period, the invoice displays one line for each size.
 
 The following table describes how each event affects replica billing:
 
