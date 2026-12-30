@@ -156,9 +156,10 @@ curl -X POST https://api.pgedge.com/managed/v1/databases \
   }'
 ```
 
-A request that sets `replicas` to `2` also turns on `No data loss on failover`,
-which makes each commit slower. To keep the setting off, include
-`"synchronous_replication": false` in the same request.
+Creating a database with two replicas, or changing a database to two replicas,
+also turns on `No data loss on failover`, which makes each commit slower. To
+keep the setting off, include `"synchronous_replication": false` in the same
+request.
 
 The following command changes an existing database to one replica:
 
