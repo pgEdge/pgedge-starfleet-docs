@@ -443,9 +443,21 @@ you. A failover proceeds in the following order:
 4. pgEdge Starfleet restores the configured number of replicas. After a zone
    failure, this step can wait until the zone recovers.
 
-The hostnames, credentials, and allowlists do not change. With one replica, the
-database cannot fail over again, and the replicas-only hostname refuses
-connections, until a new replica is ready.
+Your application does not need new connection settings after a failover. The
+hostnames, credentials, and allowlists stay the same.
+
+The number of replicas that you configured determines what happens until pgEdge
+Starfleet builds a new replica:
+
+- If you configured one replica, that replica is now the primary, and no
+  replica remains. The main hostname continues to work, but the replicas-only
+  hostname refuses connections. The database cannot fail over again until the
+  new replica is ready.
+- If you configured two replicas, one replica remains, and the replicas-only
+  hostname continues to work. With `No data loss on failover` off, the database
+  can fail over to the remaining replica. With the setting on, a second
+  failover might have to wait until both replicas are ready, because pgEdge
+  Starfleet promotes only a replica that has every confirmed commit.
 
 ### Understanding the Steps of a Switchover
 
