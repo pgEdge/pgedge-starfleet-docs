@@ -239,9 +239,9 @@ The following table describes how each operation affects the replicas:
 If pgEdge Starfleet cannot build every replica after a restore, or after you
 create a database, the database is `degraded`. The primary continues to serve
 connections, and pgEdge Starfleet builds the missing replicas when a zone has
-capacity. The status remains `degraded` after the replicas are built. After
-every replica is `healthy`, send a request that sets `replicas` to the current
-value to return the status to `available`.
+capacity. The status returns to `available` within several minutes after every
+replica is built. If the status remains `degraded` after every replica is
+`healthy`, send a request that sets `replicas` to the current value.
 
 ## Reading from Replicas
 
