@@ -3,10 +3,12 @@
 A pgEdge Starfleet Managed database accepts a connection only from an
 address on its *allowlist*. An allowlist is a list of IP ranges
 permitted to reach its endpoint; a range is a single IPv4 address or
-a CIDR block, such as `198.51.100.0/24`. There are three such
-allowlists, one for each endpoint:
+a CIDR block, such as `198.51.100.0/24`. There is one allowlist for
+each endpoint:
 
 - the database.
+- the replicas-only hostname, on a database with replicas.
+- the any-instance hostname, on a database with replicas.
 - the MCP server.
 - the RAG server.
 
@@ -36,6 +38,11 @@ A new database starts in a closed state, unless you allow a range in the
 server also starts in a closed state, even when the database allows ranges.
 A database can also be open, with the range `0.0.0.0/0`.
 
+When you add replicas to a database, the allowlist for each read hostname
+starts as a copy of the database allowlist. After that, each allowlist is
+separate; a change to the database allowlist does not change the allowlists
+for the read hostnames.
+
 An open allowlist leaves the password as the only protection for the
 endpoint. Add the ranges you connect from, and then remove the
 `0.0.0.0/0` range.
@@ -46,8 +53,15 @@ Each allowlist corresponds to one endpoint:
 
 - the database allowlist, limiting connections to Postgres from
   psql, pgAdmin, an application, or any other client.
+- the replicas-only allowlist, limiting connections to the hostname that
+  reaches only the replicas.
+- the any-instance allowlist, limiting connections to the hostname that
+  reaches the primary and the replicas.
 - the MCP server allowlist, limiting connections to the MCP server.
 - the RAG server allowlist, limiting connections to the RAG server.
+
+For more information about the read hostnames, see
+[Reading from Replicas](managed_replicas.md#reading-from-replicas).
 
 Creating a branch sets its database allowlist, which cannot change
 afterward.
@@ -161,11 +175,17 @@ allowlist is closed and nothing can connect to that endpoint.
 The platform refuses a connection from an address outside every
 range, before it reaches Postgres or the service.
 
-- **`SSL error: unexpected eof while reading`** from psql means the
-  database allowlist has no range for the address you connect from.
-  Postgres never receives the connection, so it never checks a
+- **`SSL error: unexpected eof while reading`** from psql usually means
+  the allowlist for the hostname has no range for the address you
+  connect from. Postgres never receives the connection, so it never checks a
   password. Add a range for the address, and connect again after the
   banner reads `Network access update finished`.
+
+    The same error can appear when the allowlist includes your address.
+    New connections can fail during a failover or a switchover, and the
+    replicas-only hostname refuses connections when no replica is
+    ready. Wait a few minutes, and connect again; see
+    [Understanding Replicas](managed_replicas.md).
 
     A message such as `password authentication failed` means the
     connection reached Postgres. The allowlist is not the cause.

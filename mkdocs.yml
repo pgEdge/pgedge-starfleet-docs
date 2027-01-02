@@ -69,6 +69,7 @@ nav:
       - Managing Database Details: managed/using_database/managed_database_details.md
       - Controlling Network Access: managed/using_database/managed_network_access.md
       - Understanding Branches: managed/using_database/managed_branches.md
+      - Understanding Replicas: managed/using_database/managed_replicas.md
       - Loading Data into Your pgEdge Starfleet Database:
           managed/using_database/managed_loading_data.md
       - Installing Supported Extensions: managed/using_database/managed_extensions.md
